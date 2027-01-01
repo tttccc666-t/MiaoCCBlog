@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
-import { Quote, X, ArrowRight } from '@lucide/vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { Quote, X, ArrowRight, Image } from '@lucide/vue'
 import { clips, excerpt, locate, newKey, writeClip, type Clip } from '../clips'
 import { play } from '../feedback'
 import ClipList from './ClipList.vue'
@@ -13,6 +13,8 @@ const anchor=ref<HTMLButtonElement>()
 const selected=shallowRef<Range>()
 const spot=ref({left:'0px',top:'0px'})
 const modal=ref<HTMLDialogElement>()
+const QuoteCard=defineAsyncComponent(()=>import('./QuoteCard.vue'))
+const poster=ref(false)
 const draft=ref<Clip>()
 const error=ref('')
 const notice=ref('')
@@ -154,7 +156,8 @@ onBeforeUnmount(()=>{
           <blockquote>{{ draft.quote }}</blockquote>
           <textarea v-model="draft.memo" rows="4" maxlength="1000" aria-label="添加笔记" placeholder="写下你的想法（选填）"></textarea>
           <p class="error" role="alert" v-if="error">{{ error }}</p>
-          <footer><small>仅保存在当前浏览器</small><button class="button">保存到书架</button></footer>
+          <small>仅保存在当前浏览器</small>
+          <footer><button type="button" class="clip-source" @click="poster=true"><Image/>生成摘录图片</button><button class="button">保存到书架</button></footer>
         </form>
         <template v-else>
           <ClipList ref="list" :rows="active" local @updated="refresh" @jump="jump"/>
@@ -163,4 +166,5 @@ onBeforeUnmount(()=>{
       </div>
     </dialog>
   </Teleport>
+  <QuoteCard v-if="draft && poster" :title="draft.title" :slug="draft.slug" :quote="draft.quote" @close="poster=false"/>
 </template>

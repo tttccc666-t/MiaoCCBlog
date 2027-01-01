@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { SquarePen, BookMarked, Search, Moon, Sun, Menu, X, ArrowUpRight, CornerDownLeft, LoaderCircle } from '@lucide/vue'
 import Feedback from './Feedback.vue'
 import { play } from '../feedback'
@@ -15,6 +15,15 @@ const panel = ref<HTMLDialogElement>()
 const search = ref<HTMLInputElement>()
 const menu = ref(false)
 const term = ref('')
+const scope=ref('')
+const kinds={'':'全部',post:'文章',series:'专栏',moment:'说说',page:'页面'}
+const query=computed(()=>{
+  const params=new URLSearchParams()
+  if (term.value.trim()) params.set('q',term.value.trim())
+  if (scope.value) params.set('kind',scope.value)
+  const text=params.toString()
+  return text?'?'+text:''
+})
 const busy = ref(false)
 const results = ref<Result[]>([])
 const selected = ref(-1)
@@ -64,7 +73,7 @@ function find() {
   controller = abort
   timer = setTimeout(async () => {
     try {
-      const data = await request<{items: Result[]}>('/api/search?q=' + encodeURIComponent(term.value.trim()), undefined, undefined, abort.signal)
+      const data = await request<{items: Result[]}>('/api/search' + query.value, undefined, undefined, abort.signal)
       if (!abort.signal.aborted) results.value = data.items
     } catch (e) {
       if (!abort.signal.aborted) error.value = errorMessage(e)
@@ -73,7 +82,7 @@ function find() {
     }
   }, 150)
 }
-watch(term, find)
+watch([term,scope], find)
 function move(direction: number) {
   const size = results.value.length
   if (!size) return
@@ -82,7 +91,7 @@ function move(direction: number) {
 }
 function submit() {
   const item = results.value[selected.value]
-  window.location.assign(item ? item.url : '/search?q=' + encodeURIComponent(term.value.trim()))
+  window.location.assign(item ? item.url : '/search' + query.value)
 }
 function keyboard(event: KeyboardEvent) {
   const target = event.target as HTMLElement
@@ -137,10 +146,14 @@ onBeforeUnmount(() => {
             autocomplete="off" aria-label="搜索关键词" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
           <button type="button" aria-label="关闭搜索" @click="panel?.close()"><X/></button>
         </form>
+        <div class="quick-kinds" role="group" aria-label="内容类型">
+          <button v-for="(name,key) in kinds" :key="key" :aria-pressed="scope===key"
+            @click="scope=key;search?.focus()">{{ name }}</button>
+        </div>
         <div class="results" aria-live="polite">
           <p v-if="busy"><LoaderCircle class="spin"/> 正在查找…</p>
           <p v-else-if="error">{{ error }}</p>
-          <p v-else-if="!results.length">{{ term.trim() ? '没有找到相关内容，换个关键词试试。' : '还没有发布内容。' }}</p>
+          <p v-else-if="!results.length">{{ scope ? '这一类里没有匹配的内容。' : term.trim() ? '没有找到相关内容，换个关键词试试。' : '还没有发布内容。' }}</p>
           <template v-else>
             <small>{{ term.trim() ? '搜索结果' : '最近发布' }}</small>
             <a v-for="(item,index) in results" :key="item.url" :id="'hit-' + index" :class="{selected: index === selected}"
@@ -154,8 +167,8 @@ onBeforeUnmount(() => {
           <a href="/me" class="open-all">管理中心 <ArrowUpRight :size="18"/></a>
           <a :href="shortcut.href" class="open-all">{{ shortcut.name }} <SquarePen :size="18"/></a>
         </div>
-        <a v-if="term.trim() && results.length" class="open-all" :href="'/search?q=' + encodeURIComponent(term.trim())">
-          查看全部结果 <ArrowUpRight :size="18"/>
+        <a class="open-all" :href="'/search'+query">
+          {{ results.length?'查看全部结果与筛选':'更多筛选条件' }} <ArrowUpRight :size="18"/>
         </a>
       </div>
     </dialog>

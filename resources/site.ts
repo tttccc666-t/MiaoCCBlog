@@ -15,6 +15,16 @@ import './styles/series.css'
 import './styles/community.css'
 import './styles/console.css'
 
+const review = document.getElementById('review-reader')
+if (review) {
+  // The secret only enters a same-origin POST, never a page URL on the server or a local shelf.
+  let secret=location.hash.slice(1)
+  history.replaceState(null,'',location.pathname)
+  const takeKey=()=>{const key=secret;secret='';return key}
+  import('./components/ReviewReader.vue').then(({default:ReviewReader})=>{
+    createApp(ReviewReader,{takeKey}).mount(review)
+  }).catch(()=>{secret='';review.textContent='试读组件未能加载，请稍后从原链接重试。'})
+}
 const series = document.querySelector<HTMLElement>('[data-series-reader]')
 if (series) import('./series').then(({showProgress}) => showProgress(series))
 const directory=document.querySelector<HTMLDetailsElement>('.chapter-nav')
@@ -103,7 +113,13 @@ async function copyUrl(url: string, label: HTMLElement) {
 
 document.querySelectorAll<HTMLButtonElement>('.copy-feed').forEach(button => {
   button.hidden = false
-  button.addEventListener('click',() => copyUrl(new URL(button.dataset.feed!,location.origin).href, button.querySelector('span')!))
+  const select=button.form?.querySelector('select')
+  const label=button.querySelector('span')!
+  select?.addEventListener('change',()=>{label.textContent='复制'})
+  button.addEventListener('click',() => {
+    const feed=select?.selectedOptions[0]?.dataset.feed || button.dataset.feed
+    if (feed) void copyUrl(new URL(feed,location.origin).href,label)
+  })
 })
 document.querySelectorAll<HTMLElement>('#article-body :is(h1,h2,h3,h4)[id]').forEach(heading => {
   const copy = document.createElement('button')

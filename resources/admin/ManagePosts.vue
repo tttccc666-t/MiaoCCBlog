@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, defineAsyncComponent, onBeforeUnmount, watch } from 'vue'
+import { BookOpen } from '@lucide/vue'
 import { Plus, LibraryBig, Search, FilePenLine, Pin, ExternalLink, Heart, MessageSquare } from '@lucide/vue'
 import { seriesState, type SeriesOption } from './series'
 import Pager from './Pager.vue'
@@ -10,6 +11,8 @@ interface Row {
   series_id:number; series_title:string|null
   status:'draft'|'published'; published_at:number|null; deleted_at:number|null; updated_at:number; comments:number; likes:number
 }
+const ReviewDialog=defineAsyncComponent(()=>import('./ReviewDialog.vue'))
+const reviews=ref(false)
 const filters = { all:'全部', published:'已发布', draft:'草稿', scheduled:'定时', trash:'回收站' }
 const props=defineProps<{initialFilter?:string}>()
 const filter = computed<keyof typeof filters>(()=>Object.prototype.hasOwnProperty.call(filters,props.initialFilter || '') ?
@@ -118,8 +121,13 @@ watch(filter,()=>load(),{immediate:true})
 
 <template>
   <header class="desk-top">
-    <h1>文章管理</h1><a class="button" href="#new"><Plus/>写文章</a>
+    <h1>文章管理</h1>
+    <div class="actions">
+      <button class="subtle share-review" aria-label="试读链接" title="试读链接" @click="reviews=true"><BookOpen/><span> 试读链接</span></button>
+      <a class="button" href="#new"><Plus/>写文章</a>
+    </div>
   </header>
+  <ReviewDialog v-if="reviews" @close="reviews=false"/>
   <div class="desk-body">
     <section class="panel">
       <div class="list-tools">

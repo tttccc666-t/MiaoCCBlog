@@ -6,23 +6,52 @@ namespace Miao;
 use PDO;
 use Throwable;
 
-/** CLI-only diagnostics. Do not print credentials, environment values, or database contents. */
+/** Local diagnostics shared by the CLI and authenticated dashboard. No secrets or filesystem paths. */
 final class Doctor
 {
-    private int $failures = 0;
+    private array $items = [];
+
+    private function add(string $state, string $label, string $hint = ''): void
+    {
+        $this->items[] = compact('state','label','hint');
+    }
 
     private function check(bool $ready,string $what,string $fix): void
     {
-        if ($ready) {
-            echo "[通过] $what\n";
-        } else {
-            $this->failures++;
-            echo "[异常] $what · $fix\n";
-        }
+        $this->add($ready ? 'ok' : 'error',$what,$ready ? '' : $fix);
     }
 
     public function run(): bool
     {
+        $report = $this->report();
+        $names = ['ok'=>'通过','error'=>'异常','optional'=>'可选','info'=>'提示'];
+        foreach ($report['items'] as $item) {
+            echo '['.$names[$item['state']].'] '.$item['label'].($item['hint']!==''?' · '.$item['hint']:'')."\n";
+        }
+        $failed = $report['failed'];
+        echo $failed ? "自检发现 {$failed} 项异常。\n" : "自检通过。请确保 PHP-FPM 也使用相同的扩展与访问权限。\n";
+        return $failed===0;
+    }
+
+    public function report(bool $verifyRelease = false): array
+    {
+        $this->items = [];
+        $version = $commit = null;
+        if ($verifyRelease) {
+            try {
+                $meta = Distribution::metadata();
+                if ($meta) {
+                    $version = $meta['version'];
+                    $commit = $meta['commit'];
+                    $count = Distribution::verify();
+                    $this->add('ok',"部署清单中的 {$count} 个文件均匹配");
+                } else {
+                    $this->add('info','没有版本清单','源码安装或早期版本，跳过逐文件校验');
+                }
+            } catch (Throwable) {
+                $this->add('error','部署包校验未通过','在项目目录执行 php bin/blog verify 核对文件和本地改动');
+            }
+        }
         $root = dirname(__DIR__);
         $this->check(PHP_VERSION_ID>=80100 && PHP_VERSION_ID<90000,'PHP '.PHP_VERSION,'请使用 PHP 8.1 及以上的 8.x 版本');
         $required = ['pdo_sqlite','dom','xmlwriter','mbstring','sodium','gd'];
@@ -32,12 +61,15 @@ final class Doctor
         $this->check($webp,'GD 读写 WebP','请启用 GD 的 WebP 支持');
         foreach (['curl'=>'Gemini 与可选插画缓存','zip'=>'专栏电子书','intl'=>'中文域名转换'] as $ext=>$feature) {
             if (!extension_loaded($ext)) {
-                echo "[可选] $feature · 可安装 $ext 扩展\n";
+                $this->add('optional',$feature,"可安装 $ext 扩展");
             }
+        }
+        if (extension_loaded('zip') && !function_exists('imagejpeg')) {
+            $this->add('optional','电子书插图','可启用 GD 的 JPEG 支持');
         }
         $this->check(is_readable($root.'/vendor/autoload.php') && is_readable($root.'/vendor/league/commonmark/src/MarkdownConverter.php')
             && is_dir($root.'/vendor/spomky-labs/otphp'),'Composer 依赖','请执行 composer install');
-        $this->check($this->assets($root.'/public/build'),'前端入口、资源和许可文件','请执行 npm ci 和 npm run build');
+        $this->check($this->assets($root.'/public/build'),'前端入口、资源和许可文件','请核对部署包内的 public/build，或执行 npm ci 和 npm run build');
         $dir = Database::directory();
         $file = $dir.'/blog.sqlite';
         if (is_dir($dir)) {
@@ -45,7 +77,7 @@ final class Doctor
         }
         if (!is_file($file)) {
             $this->check(is_writable(is_dir($dir)?$dir:dirname($dir)),'数据目录可创建或可写','请检查 PHP 用户对数据目录的权限');
-            echo "[提示] 未找到数据库。新站使用 php bin/blog init <URL> --blank，已有站点请先核对 MIAO_STORAGE。\n";
+            $this->add('info','未找到数据库。新站使用 php bin/blog init <URL> --blank，已有站点请先核对 MIAO_STORAGE。');
         } else {
             $this->check(is_writable($dir)&&is_writable($file)&&is_writable($dir.'/media')&&is_writable($dir.'/sessions'),
                 '数据库、图片和会话目录可写','请检查当前用户、数据目录与文件权限');
@@ -61,8 +93,8 @@ final class Doctor
                 $this->check(false,'SQLite 读取','请检查 SQLite JSON 支持、数据库文件和访问权限');
             }
         }
-        echo $this->failures ? "自检发现 {$this->failures} 项异常。\n" : "自检通过。请确保 PHP-FPM 也使用相同的扩展与访问权限。\n";
-        return !$this->failures;
+        $failed = count(array_filter($this->items,static fn($item)=>$item['state']==='error'));
+        return compact('version','commit','failed') + ['items'=>$this->items,'checked_at'=>time()];
     }
 
     private function database(string $file,string $root): void

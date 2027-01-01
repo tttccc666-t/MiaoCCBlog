@@ -18,33 +18,53 @@ final class Feeds
         return $xml;
     }
 
-    public function rss(?int $seriesId = null): string
+    public static function rssPath(string $category = '',string $tag = ''): string
+    {
+        if ($category!=='' && $tag!=='') {
+            throw new Problem('请分开订阅分类和标签。');
+        }
+        return '/feed.xml'.($category!=='' ? '?category='.rawurlencode($category)
+            : ($tag!=='' ? '?tag='.rawurlencode($tag) : ''));
+    }
+
+    public function rss(?int $seriesId = null,string $category = '',string $tag = ''): string
     {
         $series = null;
+        $category = Input::text($category,32,'分类');
+        $tag = Input::text($tag,28,'标签');
         if ($seriesId !== null) {
             $series = $this->db->row('SELECT * FROM public_series WHERE id=?',[$seriesId])
                 ?? throw new Problem('专栏不存在。',404);
         }
         $base = $this->site->base;
-        $path = $series ? Series::path($series['slug']) : '';
+        $path = $series ? Series::path($series['slug']) : '/';
+        $feed = $series ? $path.'/feed.xml' : self::rssPath($category,$tag);
+        $topic = $series['title'] ?? $this->site->config['author'];
+        if (!$series && $category!=='') {
+            $path = '/?category='.rawurlencode($category);
+            $topic = '分类 · '.$category;
+        } elseif (!$series && $tag!=='') {
+            $path = '/tags?tag='.rawurlencode($tag);
+            $topic = '标签 · '.$tag;
+        }
         $xml = $this->document();
         $xml->startElement('rss');
         $xml->writeAttribute('version', '2.0');
         $xml->writeAttribute('xmlns:atom', 'http://www.w3.org/2005/Atom');
         $xml->startElement('channel');
-        $xml->writeElement('title', $this->site->config['name'] . ' · ' . ($series['title'] ?? $this->site->config['author']));
-        $xml->writeElement('link', $base . ($path ?: '/'));
+        $xml->writeElement('title', $this->site->config['name'] . ' · ' . $topic);
+        $xml->writeElement('link', $base.$path);
         $xml->writeElement('description', ($series['summary'] ?? $this->site->config['description'])
             ?: ($series['title'] ?? $this->site->config['name']));
         $xml->writeElement('language', 'zh-CN');
         $xml->startElement('atom:link');
-        $xml->writeAttribute('href', $base . $path . '/feed.xml');
+        $xml->writeAttribute('href', $base.$feed);
         $xml->writeAttribute('rel','self');
         $xml->writeAttribute('type','application/rss+xml');
         $xml->endElement();
         $posts = $series ? $this->db->rows('SELECT p.* FROM published_posts p
             JOIN series_posts c ON c.post_id=p.id JOIN public_series s ON s.id=c.series_id
-            WHERE s.id=? ORDER BY p.published_at DESC,p.id DESC LIMIT 30',[$seriesId]) : $this->recent();
+            WHERE s.id=? ORDER BY p.published_at DESC,p.id DESC LIMIT 30',[$seriesId]) : $this->recent($category,$tag);
         foreach ($posts as $post) {
             $url = $this->site->base . Posts::path($post['slug']);
             $xml->startElement('item');
@@ -63,8 +83,16 @@ final class Feeds
         return $xml->outputMemory();
     }
 
-    private function recent(): array
+    private function recent(string $category='',string $tag=''): array
     {
+        if ($category!=='') {
+            return $this->db->rows('SELECT * FROM published_posts WHERE category=?
+                ORDER BY published_at DESC,id DESC LIMIT 30',[$category]);
+        }
+        if ($tag!=='') {
+            return $this->db->rows('SELECT p.* FROM published_posts p JOIN post_tags t ON t.post_id=p.id
+                WHERE t.tag=? ORDER BY p.published_at DESC,p.id DESC LIMIT 30',[$tag]);
+        }
         return $this->db->rows('SELECT * FROM published_posts ORDER BY published_at DESC,id DESC LIMIT 30');
     }
 

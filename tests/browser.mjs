@@ -11,9 +11,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { checkInstallation } from './installation.mjs'
+import { checkDiagnostics, checkInstallation } from './installation.mjs'
 import { checkTransfer } from './transfer-browser.mjs'
 import { checkSeries } from './series-browser.mjs'
+import { checkReviews } from './reviews-browser.mjs'
+import { checkPublication } from './checks-browser.mjs'
+import { checkDiscovery } from './discovery-browser.mjs'
+import { checkQuote } from './quote-browser.mjs'
 import { checkGemini } from './gemini-browser.mjs'
 
 const cwd=fileURLToPath(new URL('..',import.meta.url))
@@ -112,6 +116,7 @@ try {
   await find('input[autocomplete="new-password"]').last().fill(password)
   await button('保存并进入管理中心').click()
   await waitFor('.stats')
+  await checkDiagnostics({page,button,entry,browser,fits,cwd,env})
   await checkGemini({base,entry,page,context,button,link,fits})
   await alias(303)
   await page.goto(base)
@@ -180,11 +185,13 @@ try {
   })
   await find('.save-clip').click()
   await page.getByLabel('添加笔记').fill('只在浏览器中')
+  await checkQuote({page,button,fits})
   await button('保存到书架').click()
   await page.goto(base+'/library#clips')
   await waitFor('.journal li')
   assert.equal(await find('.clip-memo').innerText(),'只在浏览器中')
   await page.setViewportSize({width:390,height:844})
+  await checkQuote({page,button,fits,saved:true})
   await fits()
   await find('.clip-source').first().click()
   await page.waitForFunction(()=>CSS.highlights?.has('current-clip')||document.getSelection()?.toString())
@@ -202,7 +209,10 @@ try {
   await waitFor('.account-stack button.switch[aria-checked="false"]')
   await alias(404)
   await checkSeries({base,entry,page,browser,button,link,fits,errors})
+  await checkReviews({base,entry,page,browser,button,link,fits,errors})
+  await checkPublication({base,entry,page,browser,button,fits})
   await checkTransfer({page,base,browser,button,errors})
+  await checkDiscovery({base,entry,page,browser,button,errors})
   assert.deepEqual(errors,[])
   console.log('隔离浏览器测试通过。')
 } finally {

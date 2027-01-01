@@ -74,7 +74,7 @@ function linkBar(array $links, bool $hero = false): void
     echo '</div>';
 }
 
-function heading(string $title, string $label, bool $rss = false, bool $main = false): void
+function heading(string $title, string $label, bool $rss = false, bool $main = false, string $feed='/feed.xml'): void
 {
     $tag = $main ? 'h1' : 'h2';
     ?>
@@ -84,7 +84,7 @@ function heading(string $title, string $label, bool $rss = false, bool $main = f
         <span class="section-code" aria-hidden="true">// <?= h($label) ?></span>
         <span class="trace" aria-hidden="true"></span>
         <?php if ($rss): ?>
-            <a class="rss" href="/feed.xml" target="_blank" rel="noopener"><?= glyph('rss') ?><span>订阅 RSS</span></a>
+            <a class="rss" href="<?= h($feed) ?>" target="_blank" rel="noopener"><?= glyph('rss') ?><span><?= $feed==='/feed.xml'?'订阅 RSS':'订阅此主题' ?></span></a>
         <?php endif ?>
     </div>
     <?php

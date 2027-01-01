@@ -27,6 +27,9 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <?php if ($channel = $series ?? $membership): ?>
         <link rel="alternate" type="application/rss+xml" title="<?= h($channel['title']) ?> · 专栏 RSS" href="<?= h(Series::path($channel['slug'])) ?>/feed.xml">
     <?php endif ?>
+    <?php if ($category!=='' || $tag!==''): ?>
+        <link rel="alternate" type="application/rss+xml" title="<?= h($category!==''?$category:'#'.$tag) ?> · RSS" href="<?= h(Miao\Feeds::rssPath($category,$tag)) ?>">
+    <?php endif ?>
     <link rel="alternate" type="application/rss+xml" title="<?= h($config['name']) ?> RSS" href="/feed.xml">
     <link rel="alternate" type="application/atom+xml" title="<?= h($config['name']) ?> Atom" href="/atom.xml">
     <link rel="alternate" type="application/feed+json" title="<?= h($config['name']) ?> JSON Feed" href="/feed.json">
@@ -43,7 +46,7 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <?php endif ?>
     <?php assets('theme'); assets('site') ?>
 </head>
-<body class="<?= $home ? 'home' : 'inner' ?>"<?php if ($config['analytics'] && !in_array($view,['missing','library'],true)): ?>
+<body class="<?= $home ? 'home' : 'inner' ?>"<?php if ($config['analytics'] && !in_array($view,['missing','library','preview'],true)): ?>
  data-section="<?= h($section) ?>" data-target="<?= $article['id'] ?? $entry['id'] ?? $series['id'] ?? 0 ?>"<?php endif ?>>
 <a href="#main" class="skip">跳至正文</a>
 <header class="sky <?= $home ? ($longProfile ? 'hero expanded' : 'hero') : 'mast' ?>">

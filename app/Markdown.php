@@ -9,6 +9,9 @@ use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use League\CommonMark\Node\Inline\Text;
+use League\CommonMark\Node\Block\Document;
 use League\CommonMark\Extension\Footnote\FootnoteExtension;
 use League\CommonMark\Extension\TaskList\TaskListItemMarker;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
@@ -17,10 +20,10 @@ use League\CommonMark\Node\StringContainerInterface;
 
 final class Markdown
 {
-    private static function converter(): MarkdownConverter
+    private static function converter(bool $review = false): MarkdownConverter
     {
-        static $converter = null;
-        if (!$converter) {
+        static $converters = [];
+        if (!isset($converters[(int)$review])) {
             $env = new Environment([
                 'html_input' => 'escape',
                 'allow_unsafe_links' => false,
@@ -36,17 +39,34 @@ final class Markdown
             $env->addExtension(new ExternalLinkExtension());
             $env->addExtension(new HeadingPermalinkExtension());
             $env->addExtension(new FootnoteExtension());
-            $env->addEventListener(DocumentParsedEvent::class, static function (DocumentParsedEvent $event): void {
+            $env->addEventListener(DocumentParsedEvent::class, static function (DocumentParsedEvent $event) use ($review): void {
+                $hidden = [];
                 foreach ($event->getDocument()->iterator() as $node) {
+                    if ($review && $node instanceof Image && !preg_match('~^/media/[a-f0-9]{32}\.webp$~D',$node->getUrl())) {
+                        $hidden[] = $node;
+                    }
                     if ($node instanceof TaskListItemMarker) {
                         $node->data->set('attributes/aria-label', '任务完成状态');
                         $node->parent()?->parent()?->data->set('attributes/class', 'task-item');
                     }
                 }
+                foreach ($hidden as $image) {
+                    $image->replaceWith(new Text('〔试读时隐藏外部图片〕'));
+                }
             });
-            $converter = new MarkdownConverter($env);
+            $converters[(int)$review] = new MarkdownConverter($env);
         }
-        return $converter;
+        return $converters[(int)$review];
+    }
+
+    public static function review(string $source): string
+    {
+        return self::converter(true)->convert($source)->getContent();
+    }
+
+    public static function document(string $source): Document
+    {
+        return self::converter()->convert($source)->getDocument();
     }
 
     public static function html(string $source): string

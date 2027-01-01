@@ -9,6 +9,7 @@
 <section id="credits" class="credits">
     <h2>开源项目</h2>
     <p>本站使用 <a href="https://github.com/tttccc666-t/MiaoCCBlog" target="_blank" rel="noopener noreferrer">MiaoCCBlog <?= glyph('arrowupright') ?></a> 搭建，程序采用 <a href="/licenses.txt">MIT 许可</a>。站内文章、留言及图片另行保留各自的权利。</p>
+    <p><a href="https://github.com/tttccc666-t/MiaoCCBlog/releases/latest" target="_blank" rel="noopener noreferrer">下载免构建部署包 <?= glyph('arrowupright') ?></a>　<a href="https://github.com/tttccc666-t/MiaoCCBlog/blob/main/INSTALL.md" target="_blank" rel="noopener noreferrer">安装与升级 <?= glyph('arrowupright') ?></a></p>
     <?php $works = array_filter(Art::WORKS, [Art::class,'cached'], ARRAY_FILTER_USE_KEY); if ($works): ?>
     <h2>插画署名</h2>
     <p>本站为非官方、非商业个人博客。主题插画选自 <a target="_blank" rel="noopener noreferrer" href="https://www.mikupara.com/">MIKUPARA</a>，作品版权归各自的画师所有。点击作品名可前往 Pixiv 原作。</p>

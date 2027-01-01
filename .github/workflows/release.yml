@@ -68,6 +68,9 @@ jobs:
           unzip -q MiaoCCBlog-dist.zip
           cd "MiaoCCBlog-${GITHUB_SHA:0:8}"
           php bin/blog verify
+          for file in app/*.php templates/*.php public/index.php bin/blog tests/*.php; do
+            php -l "$file" >/dev/null
+          done
           export MIAO_STORAGE="$RUNNER_TEMP/empty-site"
           php bin/blog doctor
           php bin/blog init https://example.org --blank >/dev/null

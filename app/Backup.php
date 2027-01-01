@@ -23,6 +23,12 @@ final class Backup
         }
         // An interrupted copy is never mistaken for a complete snapshot. The manifest is published last.
         $db->run('VACUUM INTO ?',[$path . '/blog.sqlite']);
+        // Restoring a snapshot must not revive a trial link that was revoked after backup.
+        $copy = new PDO('sqlite:'.$path.'/blog.sqlite');
+        if ($copy->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='post_reviews'")->fetchColumn()) {
+            $copy->exec('DELETE FROM post_reviews');
+        }
+        unset($copy);
         $snapshot = self::open($path);
         $files = ['blog.sqlite'=>hash_file('sha256',$path . '/blog.sqlite')];
         foreach (['media','art'] as $sub) {

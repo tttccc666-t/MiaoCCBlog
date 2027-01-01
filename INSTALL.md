@@ -40,6 +40,7 @@ php -S 127.0.0.1:8080 -t public public/index.php
 1. 暂停写入。使用原 PHP 用户在旧目录执行 `php bin/blog snapshot /private/backup/site-01`，先准备好私有父目录。按提示单独保管两步验证和 Gemini 的密钥。保留旧版程序与数据。
 2. 解压到新目录并校验。保持原数据目录和权限。若使用 `MIAO_STORAGE`，请在 CLI 和 PHP-FPM 都设置相同的绝对路径。勿对已有网站再次执行 `init`。
 3. 在新目录以 PHP 用户执行 `php bin/blog migrate` 和 `php bin/blog doctor`，核对结果再切换网站根目录至新版 `public/`，平滑重载 PHP-FPM。
-4. 检查首页、登录、图片与订阅。需要回退时，用 `php bin/blog restore /private/backup/site-01 /private/recovery/site-01` 将可信快照还原到不存在的新目录，按提示单独恢复密钥，切换回匹配的程序与数据。详见 [运维与备份](README.md#运维与备份)。
+4. 检查首页、登录、图片与订阅。在「站点总览 → 站点状态 → 版本与自检」核对部署包和网页实际使用的 PHP 环境。
+5. 需要回退时，用 `php bin/blog restore /private/backup/site-01 /private/recovery/site-01` 将可信快照还原到不存在的新目录，按提示单独恢复密钥，切换回匹配的程序与数据。详见 [运维与备份](README.md#运维与备份)。
 
 部署包不包含线上数据或第三方插画。详见 [代码许可](LICENSE)、[第三方声明](THIRD_PARTY_NOTICES.md) 和 [前端许可](public/build/.vite/notices.txt)。

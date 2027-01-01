@@ -44,6 +44,18 @@
 .feed-list>div>div {min-width:0}
 .feed-list a {overflow-wrap:break-word;font:14px/1.45 var(--mono);color:var(--muted)}
 .feed-list a:hover,.moment-list header a:hover {color:var(--accent)}
+.topic-feeds {margin-top:42px}
+.topic-feeds>p {margin-top:6px}
+.topic-feeds form {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;width:100%;min-width:0;gap:16px}
+.topic-feeds label {font-weight:650}
+.topic-feeds select {padding:8px 10px;text-overflow:ellipsis}
+.topic-feeds button {white-space:nowrap;min-width:58px;justify-content:center}
+@media(max-width:520px){
+  .topic-feeds form {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .topic-feeds label,.topic-feeds select {grid-column:1/-1}
+  .topic-feeds button {width:100%;background:var(--soft);border-radius:8px}
+  .topic-feeds button:only-of-type {grid-column:1/-1}
+}
 .moment-list {margin-top:38px}
 .moment-list article {position:relative;padding-bottom:36px}
 .moment-list article:not(:last-child)::after {position:absolute;content:"";inset:56px auto 8px 23px;border-left:1px dashed var(--aqua)}
@@ -206,6 +218,7 @@ img[role=button] {cursor:zoom-in}
 .journal .clip-memo,.journal textarea {margin:14px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .journal .shelf-empty {min-height:200px}
 .journal-actions {justify-content:flex-end;margin-top:10px;font-size:14px}
+.journal-actions small {white-space:nowrap;font-variant-numeric:tabular-nums}
 .journal-actions button:hover,.journal-actions a:hover,.clipping header button:hover {color:var(--accent)}
 .journal-actions .button {min-height:36px;color:white}
 .journal-actions .button:hover {color:white}
@@ -219,6 +232,11 @@ img[role=button] {cursor:zoom-in}
   .journal-actions {gap:4px}
   .clipping>div {padding:16px}
   .clipping footer .button {font-size:15px;padding-inline:12px}
+}
+@media (max-width:420px) {
+  .journal-actions:has(.clip-source) {display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:2px 6px}
+  .journal-actions .clip-source {grid-column:1/-1;max-width:100%;min-height:34px}
+  .journal-actions small {font-size:13px}
 }
 @media print {
   .clip-status,.save-clip,.site-dialog {display:none!important}

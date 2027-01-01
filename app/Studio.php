@@ -43,6 +43,7 @@ final class Studio
             $this->auth->authorize();
             return match ($endpoint) {
                 'gemini' => (new GeminiConfig($this->db))->status(),
+                'reviews' => ['items'=>(new ReviewLinks($this->db))->active(),'now'=>time()],
                 'series' => (new Series($this->db))->manage(),
                 'series-options' => (new Series($this->db))->options(),
                 'series-edit' => (new Series($this->db))->edit((int)Http::query('id')),
@@ -79,6 +80,10 @@ final class Studio
         $this->auth->authorize();
         return match ($endpoint) {
             'gemini-save' => (new GeminiConfig($this->db))->save($data),
+            'diagnostics' => (new Doctor())->report(true),
+            'review-create' => (new ReviewLinks($this->db))->create($data),
+            'review-revoke' => (new ReviewLinks($this->db))->revoke($data),
+            'publication-check' => (new PublicationCheck($this->db,$this->site))->inspect($data),
             'series-epub' => (new Epub($this->db,$this->site))->download($data),
             'series-save' => (new Series($this->db))->save($data),
             'series-transition' => (new Series($this->db))->transition($data),

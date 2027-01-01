@@ -215,3 +215,19 @@ CREATE VIEW IF NOT EXISTS public_series AS
     JOIN published_posts p ON p.id=c.post_id
     WHERE s.status<>'draft' AND s.deleted_at IS NULL
     GROUP BY s.id;
+
+-- A review key is shown once. Saving the post or changing the account invalidates prior grants.
+CREATE TABLE IF NOT EXISTS post_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL UNIQUE REFERENCES posts(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL,
+    admin_version INTEGER NOT NULL,
+    digest TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL
+);
+CREATE VIEW IF NOT EXISTS active_reviews AS
+    SELECT r.* FROM post_reviews r
+    JOIN posts p ON p.id=r.post_id AND p.revision=r.revision
+    JOIN admin a ON a.id=1 AND a.version=r.admin_version
+    WHERE p.deleted_at IS NULL AND r.expires_at>CAST(strftime('%s','now') AS INTEGER)
+        AND (p.status='draft' OR p.published_at>CAST(strftime('%s','now') AS INTEGER));

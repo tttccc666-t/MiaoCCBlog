@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
 import { ArrowRight, ArrowUpRight, Bookmark, ChevronRight, FileText, FilePenLine, Heart, MessagesSquare, Image,
   Plus, History, Send, PanelTop, Pencil, Inbox, Volume2, VolumeX, Sun, Moon } from '@lucide/vue'
 import { state, api, report, dateText, humanSize, articleUrl, pendingUpload, rememberEntry, updatingBookmark, type WorkCopy } from './state'
@@ -15,6 +15,8 @@ type Overview = Visits & {
   recent:Recent[];copies:WorkCopy[];popular:{title:string;slug:string;views:number}[]
 }
 const overview = ref<Overview>()
+const Diagnostics = defineAsyncComponent(()=>import('./Diagnostics.vue'))
+const inspecting = ref(false)
 const busy = ref(false)
 const files=ref<HTMLInputElement>()
 const status = (post:Recent)=>post.status==='draft'?'草稿':post.published_at!>Date.now()/1000?'定时':'已发布'
@@ -86,7 +88,7 @@ onBeforeUnmount(()=>controller.abort())
       </a>
     </section>
     <section class="panel health">
-      <h2>站点状态</h2>
+      <div class="between"><h2>站点状态</h2><button class="subtle" aria-haspopup="dialog" @click="inspecting=true">版本与自检 <ArrowRight/></button></div>
       <a class="dash-row" href="#images" :title="'已占用 '+humanSize(overview.bytes)"><strong>图片库</strong><small>{{ fmt(overview.images) }} 张</small></a>
       <a class="dash-row" href="#account"><strong>两步验证</strong><small :class="{'status-dot':true,on:state.security.enabledAt}">{{ state.security.enabledAt?'已开启':'未开启' }}</small></a>
       <a class="dash-row" href="#settings"><strong>评论</strong><small class="status-dot" :class="{on:state.config.comments}">{{ state.config.comments?'已开启':'已关闭' }}</small></a>
@@ -106,4 +108,5 @@ onBeforeUnmount(()=>controller.abort())
     </section>
   </div>
   <div v-else class="no-items"><p v-if="busy">读取站点信息…</p><button v-else class="button ghost" @click="load()">重试</button></div>
+  <Diagnostics v-if="inspecting" @close="inspecting=false"/>
 </template>

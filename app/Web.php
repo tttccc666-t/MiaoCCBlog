@@ -82,7 +82,7 @@ final class Web
                 echo $feeds->json();
             } else {
                 header('Content-Type: application/rss+xml; charset=utf-8');
-                echo $feeds->rss();
+                echo $feeds->rss(category:Http::query('category',32),tag:Http::query('tag',28));
             }
             return;
         }
@@ -161,15 +161,21 @@ final class Web
         } elseif ($path === '/search') {
             $q = Http::query('q');
             $title = $q === '' ? '搜索' : '搜索 · ' . $q;
-            $filters = ['q'=>$q];
+            $filters = ($q!=='' ? ['q'=>$q] : []) + Search::filters();
             $view = 'search';
-            $list = (new Search($this->db))->listing($q,$page,$config['perPage']);
+            $list = (new Search($this->db))->listing($q,$page,$config['perPage'],$filters);
             header('X-Robots-Tag: noindex');
         } elseif ($path === '/guestbook' && $config['guestbook']) {
             $view = 'guestbook';
             $thread = $this->discussion->thread(null, $page);
         } elseif ($path === '/about') {
             $view = 'about';
+        } elseif ($path === '/preview') {
+            Http::headers(true);
+            header("Content-Security-Policy: img-src 'self'",false);
+            $view = 'preview';
+            $title = '限时试读';
+            $canonical = '';
         } elseif ($path === '/library') {
             $view = 'library';
             $title = '我的书架';
@@ -178,6 +184,8 @@ final class Web
         } elseif ($path === '/subscribe') {
             $view = 'subscribe';
             $title = '订阅博客';
+            $categories = $posts->categories();
+            $topicTags = array_column($posts->allTags(),'tag');
             if ($hasSeries) {
                 $list = $columns->listing($page);
             }
@@ -248,13 +256,18 @@ final class Web
         if ($method === 'GET') {
             if ($path === '/api/search') {
                 $q = Http::query('q');
-                Http::json((new Search($this->db))->listing($q,1,8));
+                Http::json((new Search($this->db))->listing($q,1,8,Search::filters()));
             }
             if ($path === '/api/likes') {
                 Http::json($this->discussion->likes((int)Http::query('post'), false));
             }
         } elseif ($method === 'POST') {
             $data = Http::body($this->site);
+            if ($path === '/api/review') {
+                Http::headers(true);
+                $this->db->limit('read-review',60,60);
+                Http::json((new ReviewLinks($this->db))->read($data));
+            }
             if ($path === '/api/view' && $this->site->config['analytics']) {
                 Http::json((new Overview($this->db))->view($data));
             }

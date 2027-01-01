@@ -10,6 +10,29 @@
         </div>
     <?php endforeach ?>
 </section>
+<?php if ($categories || $topicTags): ?>
+    <section class="topic-feeds">
+        <h2>按主题订阅</h2>
+        <p class="muted">选一个分类或标签，只接收这个主题的文章。</p>
+        <div class="feed-list">
+            <?php foreach ([['category','分类',$categories],['tag','标签',$topicTags]] as [$key,$label,$values]): ?>
+                <?php if (!$values) continue; ?>
+                <div>
+                    <form action="/feed.xml" method="get" target="_blank" rel="noopener" aria-label="按<?= $label ?>订阅">
+                        <label for="topic-<?= $key ?>"><?= $label ?></label>
+                        <select id="topic-<?= $key ?>" name="<?= $key ?>" aria-label="订阅<?= $label ?>">
+                            <?php foreach ($values as $value): ?>
+                            <option value="<?= h($value) ?>" data-feed="/feed.xml?<?= $key ?>=<?= rawurlencode($value) ?>"><?= h($value) ?></option>
+                            <?php endforeach ?>
+                        </select>
+                        <button type="submit" aria-label="打开<?= $label ?> RSS"><?= glyph('rss') ?><span>打开</span></button>
+                        <button type="button" class="copy-feed" aria-label="复制<?= $label ?> RSS 地址" hidden><?= glyph('copy') ?><span>复制</span></button>
+                    </form>
+                </div>
+            <?php endforeach ?>
+        </div>
+    </section>
+<?php endif ?>
 <?php if ($hasSeries): ?>
     <section id="series-feeds">
         <h2>按专栏订阅</h2>

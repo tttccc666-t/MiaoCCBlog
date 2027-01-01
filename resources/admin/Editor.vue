@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { BookOpen, ClipboardCheck, FileSymlink } from '@lucide/vue'
 import { Monitor, Smartphone, CalendarDays, Folder, Clock3, Search, History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, Code, ImagePlus, Quote, List, ListOrdered, ListChecks, X, ExternalLink, LoaderCircle } from '@lucide/vue'
 import { state, api, upload, notify, report, useChanges, dateText, articleUrl, downloadText, type Picture, type Post, type RestoredCopy } from './state'
 import { errorMessage } from '../http'
@@ -13,6 +14,13 @@ import GeminiButton from './GeminiButton.vue'
 import type { PublishFields } from './gemini'
 import { useAutosave } from './versions'
 
+const ReviewDialog=defineAsyncComponent(()=>import('./ReviewDialog.vue'))
+const PublicationCheck=defineAsyncComponent(()=>import('./PublicationCheck.vue'))
+const InternalLinks=defineAsyncComponent(()=>import('./InternalLinks.vue'))
+const sharing=ref(false)
+const checking=ref(false)
+const linking=ref<{start:number;end:number;selected:string}>()
+const slugField=ref<HTMLInputElement>()
 const props = defineProps<{id?:number;recover?:string;initialSeries?:number}>()
 const emit = defineEmits<{created:[id:number];recovered:[]}>()
 const restoredCopy = ref<RestoredCopy>()
@@ -147,6 +155,8 @@ function update(item:Post) {
   snapshot.value = historyKey()
 }
 async function load() {
+  sharing.value=checking.value=false
+  linking.value=undefined
   loading.value = true
   loadError.value = ''
   searching.value=false
@@ -174,6 +184,11 @@ function tagKey(event:KeyboardEvent) {
 }
 function shortcut(event:KeyboardEvent) {
   if (document.querySelector('dialog[open]')) return
+  if (event.code==='KeyL' && event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing && !preview.value) {
+    event.preventDefault()
+    openLinks()
+    return
+  }
   if (event.code==='KeyG' && event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing && !preview.value) {
     event.preventDefault()
     assistant.value?.open()
@@ -195,6 +210,60 @@ function shortcut(event:KeyboardEvent) {
     event.preventDefault()
     format(buttons[event.key.toLowerCase()==='b'?2:3])
   }
+}
+function openLinks() {
+  const box=text.value
+  if (!box || busy.value) return
+  const {selectionStart:start,selectionEnd:end}=box
+  linking.value={start,end,selected:box.value.slice(start,end)}
+}
+function addLink(label:string,url:string) {
+  const box=text.value
+  if (!box || !linking.value) return
+  const {start,end}=linking.value
+  const escaped=label.replace(/\r?\n/g,' ').replace(/[\\[\]*_~\x60]/g,'\\$&')
+  const link='['+escaped+']('+url+')'
+  if (box.value.length-end+start+link.length>150000) {
+    notify('正文过长，无法继续插入。',true)
+    return
+  }
+  box.setRangeText(link,start,end,'end')
+  post.value.body=box.value
+  box.focus()
+}
+async function locate(field:string,line:number) {
+  const writing=field==='body' || field==='title'
+  if (!writing) focused.value=false
+  if (preview.value || (!writing && split.value)) mode('edit')
+  searching.value=false
+  await nextTick()
+  if (!writing) {
+    const input=field==='slug'?slugField.value:field==='tags'?document.getElementById('tag-input')
+      :document.querySelector<HTMLButtonElement>('#publish-options .image-field button')
+    input?.focus()
+    input?.scrollIntoView({block:'center'})
+    return
+  }
+  if (field==='title') {title.value?.focus();return}
+  const el=text.value
+  if (!el) return
+  const lines=el.value.split('\n')
+  const index=Math.max(0,Math.min(lines.length-1,line-1))
+  const start=lines.slice(0,index).join('\n').length+(index>0?1:0)
+  el.focus()
+  el.setSelectionRange(start,start+lines[index].length)
+  // Match the editor's wrapping even on a phone or in split view.
+  const mirror=document.createElement('div')
+  mirror.className='match-layer'
+  mirror.setAttribute('aria-hidden','true')
+  mirror.style.width=el.clientWidth+'px'
+  const mark=document.createElement('span')
+  mark.textContent='.'
+  mirror.append(el.value.slice(0,start),mark)
+  el.parentNode?.appendChild(mirror)
+  el.scrollTop=Math.max(0,mark.offsetTop-el.clientHeight/3)
+  mirror.remove()
+  el.scrollIntoView({block:'nearest'})
 }
 function insert(prefix:string,suffix='',placeholder='',line=false) {
   const el = text.value
@@ -398,6 +467,7 @@ onBeforeUnmount(() => {
     <h1><a class="icon-btn back-btn" href="#posts" aria-label="返回文章管理"><ChevronLeft/></a>{{ post.id?'编辑文章':'写文章' }}</h1>
     <div v-if="!loading&&!loadError" class="actions">
       <a v-if="published" :href="articleUrl(savedSlug)" class="icon-btn" title="查看文章" target="_blank" rel="noreferrer"><ExternalLink/></a>
+      <button v-else-if="post.id" class="subtle share-review" aria-label="分享试读" title="分享试读" :disabled="busy" @click="sharing=true"><BookOpen/><span> 分享试读</span></button>
       <button class="button ghost" :disabled="busy" @click="save('draft')">{{ post.status==='published'?'转为草稿':'保存草稿' }}</button>
       <button class="button" :disabled="busy" @click="save('published')">{{ publishLabel }}</button>
     </div>
@@ -416,6 +486,7 @@ onBeforeUnmount(() => {
           <button class="icon-btn" v-for="button in buttons" :key="button.label" :title="button.label" :disabled="busy" @click="format(button)">
             <component :is="button.icon"/>
           </button>
+          <button type="button" class="icon-btn" aria-label="插入站内链接" title="插入站内链接 (Alt + L)" :disabled="busy" @click="openLinks"><FileSymlink/></button>
           <input hidden ref="picker" type="file" accept="image/jpeg,image/webp,image/png" aria-label="插入正文图片" @change="inline(picker?.files?.[0])">
           <button class="icon-btn" title="上传图片" :disabled="busy" @click="picker?.click()"><ImagePlus/></button>
           <button class="icon-btn" title="从图片库插入" :disabled="busy" @click="choose=true"><Images/></button>
@@ -455,6 +526,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="editor-foot between">
         <span>{{ count.toLocaleString('zh-CN') }} 字</span>
+        <button class="subtle" :disabled="busy" @click="addTag();checking=true"><ClipboardCheck/> 发布前检查</button>
         <button v-if="(split||preview)&&!focused" class="subtle" @click="toSettings">发布选项</button>
         <button class="subtle" :disabled="busy" @click="historyOpen=true"><History/> 暂存与历史</button>
         <button class="error" v-if="failed" @click="autosave.sync">{{ hint }} · 重试</button>
@@ -474,7 +546,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <label class="field">摘要<textarea v-model="post.summary" maxlength="300" rows="3" placeholder="显示在文章列表中"></textarea></label>
-      <label class="field">文章地址<input v-model.trim="post.slug" maxlength="100" placeholder="留空自动生成"></label>
+      <label class="field">文章地址<input ref="slugField" v-model.trim="post.slug" maxlength="100" placeholder="留空自动生成"></label>
       <label class="field">发布时间（北京时间）<input v-model="when" type="datetime-local" min="1970-01-02T00:00" max="9999-12-30T23:59">
         <small>留空立即发布，选择未来时间可定时发布。草稿不会自动公开。</small>
       </label>
@@ -489,5 +561,8 @@ onBeforeUnmount(() => {
     </aside>
   </fieldset>
   <MediaPicker v-if="choose" @choose="selectImage" @close="choose=false"/>
+  <ReviewDialog v-if="sharing" :post="post" :modified="modified" @close="sharing=false"/>
+  <PublicationCheck v-if="checking" :post="post" @jump="locate" @close="checking=false"/>
+  <InternalLinks v-if="linking" :post="post.id" :selected="linking.selected" @select="addLink" @close="linking=undefined"/>
   <HistoryDialog v-if="historyOpen && !loading" :active="autosave.token()" :post="post" :initial="recover" :modified="modified" @close="closeHistory" @restore="restore"/>
 </template>

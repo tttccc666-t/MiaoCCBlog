@@ -19,7 +19,7 @@
 .stats p {display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;line-height:1.2}
 .stats strong,.total-visits strong {font-size:clamp(36px,3vw,46px);line-height:1.15;color:var(--ink);font-weight:700;letter-spacing:-.02em}
 .stats a:hover,.stats a:hover strong {color:var(--accent)}
-.quick-actions h2,.health h2,.recently h2 {margin-bottom:14px}
+.quick-actions h2,.health .between,.recently h2 {margin-bottom:14px}
 .quick-actions :is(a,button),.dash-row {
   display:flex;align-items:center;gap:14px;padding-block:14px;min-height:56px;
   border-bottom:1px solid var(--line);width:100%;transition:color .15s

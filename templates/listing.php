@@ -9,7 +9,7 @@
     </aside>
 <?php endif ?>
 <section id="posts">
-    <?php heading('最新文章', 'POSTS', true) ?>
+    <?php heading('最新文章', 'POSTS', true, false, Miao\Feeds::rssPath($category)) ?>
     <?php if (count($categories)>1 || $category !== ''): ?>
         <nav aria-label="按分类查看" class="filters">
             <a <?= $category === '' ? 'aria-current="page"' : '' ?> href="/#posts">全部</a>
@@ -20,7 +20,7 @@
     <?php endif ?>
 <?php elseif ($path === '/tags'): ?>
 <section>
-    <?php heading('标签', 'TAGS', true, true) ?>
+    <?php heading('标签', 'TAGS', true, true, Miao\Feeds::rssPath(tag:$tag)) ?>
     <div class="filters tags">
         <?php if ($tags): ?><a href="/tags" <?= $tag === '' ? 'aria-current="page"' : '' ?>>全部</a><?php endif ?>
         <?php foreach ($tags as $entry): ?>
