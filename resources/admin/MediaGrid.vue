@@ -4,6 +4,7 @@ import { Search, Images, UploadCloud, Check, Trash2, Copy, ExternalLink, X } fro
 import { api, report, notify, upload, pendingUpload, humanSize, useChanges, dateText, type Picture } from './state'
 import { errorMessage } from '../http'
 import Pager from './Pager.vue'
+import GeminiButton from './GeminiButton.vue'
 const props = defineProps<{picker?:boolean}>()
 const emit = defineEmits<{choose:[image:Picture]}>()
 type Results = {items:Picture[]; page:number; total:number; bytes:number}
@@ -138,7 +139,13 @@ onMounted(()=>{
         <a target="_blank" rel="noreferrer" :href="active.path" class="media-large" aria-label="查看原图"><img :src="active.path" :alt="active.alt"><ExternalLink/></a>
         <p class="muted">{{ dateText(active.created_at) }} · {{ humanSize(active.bytes) }}</p>
         <label class="field">名称<input v-model="active.name" maxlength="140" required></label>
-        <label class="field">替代文字<textarea v-model="active.alt" rows="2" maxlength="200" placeholder="插入 Markdown 时使用"></textarea></label>
+        <div class="field">
+          <div class="between">
+            <label for="image-alt">替代文字</label>
+            <GeminiButton :key="active.id" kind="alt" :image="active" :disabled="busy" v-model="active.alt" label="描述图片"/>
+          </div>
+          <textarea id="image-alt" v-model="active.alt" rows="2" maxlength="200" placeholder="插入 Markdown 时使用"></textarea>
+        </div>
         <details class="crop">
           <summary>封面取景</summary>
           <p class="muted">用于列表、文章、独立页面与自定义横幅。保留完整原图。</p>

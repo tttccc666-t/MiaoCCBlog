@@ -28,7 +28,9 @@ const options=computed<Option[]>(()=>{
   })
   const commands=[...actions,themeAction()].filter(o=>o.name.includes(keyword.value))
     .map(o=>({...o,category:'快捷操作'}))
-  const pages=sections.filter(o=>o.name.includes(keyword.value)).map(o=>({...o,category:'前往'}))
+  const pages=sections.filter(o=>o.name.toLocaleLowerCase().includes(keyword.value) ||
+    (o.key==='gemini' && ['ai','协作','写作助手','密钥','润色'].some(alias=>alias.includes(keyword.value))))
+    .map(o=>({...o,category:'前往'}))
   return keyword.value ? [...commands,...pages,...result] : [...result,...commands,...pages]
 })
 watch([keyword,visible],([term,open],_,cleanup)=>{

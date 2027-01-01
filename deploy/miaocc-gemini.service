@@ -1,0 +1,25 @@
+[Unit]
+Description=Forward the blog's Gemini TLS connections to Google
+Requires=miaocc-gemini.socket
+After=miaocc-gemini.socket network-online.target
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=2 --exit-idle-time=60s generativelanguage.googleapis.com:443
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/www/wwwroot
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=48M
+TasksMax=12

@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { LayoutGrid, Send, PanelsTopLeft, Images, FileText, Link2, SlidersHorizontal, MessagesSquare, ShieldCheck,
-  FilePenLine, SquarePen, PanelTop, Trash2, Files, Clock3, Bookmark, Moon, Sun, Volume2 } from '@lucide/vue'
+  FilePenLine, SquarePen, PanelTop, Trash2, Files, Clock3, Bookmark, Moon, Sun, Volume2, Sparkles } from '@lucide/vue'
 import { play } from '../feedback'
 
 export const sections = [
@@ -12,6 +12,7 @@ export const sections = [
   {key:'messages', name:'评论与留言', icon:MessagesSquare},
   {key:'settings', name:'站点设置', icon:SlidersHorizontal, group:'设置'},
   {key:'links', name:'个人链接', icon:Link2},
+  {key:'gemini', name:'Gemini 设置', icon:Sparkles},
   {key:'account', name:'账户安全', icon:ShieldCheck},
 ] as const
 export const actions = [

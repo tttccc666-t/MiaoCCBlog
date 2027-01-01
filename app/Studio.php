@@ -41,6 +41,7 @@ final class Studio
             }
             $this->auth->authorize();
             return match ($endpoint) {
+                'gemini' => (new GeminiConfig($this->db))->status(),
                 'overview' => (new Overview($this->db))->data((int)(Http::query('range', 2) ?: 14)),
                 'lookup' => $this->lookup(Http::query('q')),
                 'entries' => (new Entries($this->db))->listing(Http::query('kind'), Input::page(Http::query('page')), true, Http::query('state')==='trash'),
@@ -72,6 +73,8 @@ final class Studio
         }
         $this->auth->authorize();
         return match ($endpoint) {
+            'gemini-save' => (new GeminiConfig($this->db))->save($data),
+            'gemini-models', 'gemini-test', 'gemini-write' => (new Gemini($this->db))->handle($endpoint,$data),
             'bookmark' => ['bookmark'=>$this->auth->bookmark(($data['enabled'] ?? false) === true)],
             'security' => $this->auth->security($data),
             'autosave' => (new Writing($this->db))->autosave($data),

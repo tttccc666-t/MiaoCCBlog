@@ -2,8 +2,13 @@
 import { ref } from 'vue'
 import { api, state, useChanges, report, notify, localDate, dateText, type Settings } from './state'
 import ImageField from './ImageField.vue'
+import GeminiButton from './GeminiButton.vue'
 
 const config = ref({...state.config})
+const tagline = ref<HTMLInputElement>()
+const description = ref<HTMLTextAreaElement>()
+const about = ref<HTMLTextAreaElement>()
+const notice = ref<HTMLTextAreaElement>()
 const until = ref(config.value.noticeUntil ? dateText(config.value.noticeUntil).replace(' ','T') : '')
 const snapshot = ref(JSON.stringify(config.value))
 const busy = ref(false)
@@ -38,14 +43,26 @@ async function save() {
             <label class="field">站点名称<input v-model="config.name" maxlength="24" required></label>
             <label class="field">显示名称<input v-model="config.author" maxlength="32" required></label>
           </div>
-          <label class="field">首页签名<input v-model="config.tagline" maxlength="80"></label>
-          <label class="field">站点描述<textarea v-model="config.description" maxlength="200" rows="3" placeholder="用于搜索结果和分享卡片"></textarea></label>
-          <label class="field">关于我 · Markdown<textarea v-model="config.about" maxlength="20000" rows="8"></textarea></label>
+          <div class="field">
+            <div class="between"><label for="tagline">首页签名</label><GeminiButton kind="tagline" :editor="tagline" v-model="config.tagline" :disabled="busy"/></div>
+            <input id="tagline" ref="tagline" v-model="config.tagline" maxlength="80">
+          </div>
+          <div class="field">
+            <div class="between"><label for="description">站点描述</label><GeminiButton kind="description" :editor="description" v-model="config.description" :disabled="busy"/></div>
+            <textarea id="description" ref="description" v-model="config.description" maxlength="200" rows="3" placeholder="用于搜索结果和分享卡片"></textarea>
+          </div>
+          <div class="field">
+            <div class="between"><label for="about">关于我 · Markdown</label><GeminiButton kind="about" :editor="about" v-model="config.about" :disabled="busy"/></div>
+            <textarea id="about" ref="about" v-model="config.about" maxlength="20000" rows="8"></textarea>
+          </div>
           <label class="field">页脚附言<input v-model="config.footer" maxlength="120" placeholder="在版权信息之后显示"></label>
         </section>
         <section class="panel stack">
           <h2>首页公告</h2>
-          <label class="field">公告内容<textarea v-model="config.notice" maxlength="180" rows="2" placeholder="留空关闭公告"></textarea></label>
+          <div class="field">
+            <div class="between"><label for="notice">公告内容</label><GeminiButton kind="notice" :editor="notice" v-model="config.notice" :disabled="busy"/></div>
+            <textarea id="notice" ref="notice" v-model="config.notice" maxlength="180" rows="2" placeholder="留空关闭公告"></textarea>
+          </div>
           <label class="field">详情链接（可选）<input v-model.trim="config.noticeLink" type="url" placeholder="https://" maxlength="1000"></label>
           <label class="field">截止时间（北京时间）<input v-model="until" type="datetime-local"><small>留空则长期展示。读者可以关闭公告，内容更新后会再次显示。</small></label>
         </section>

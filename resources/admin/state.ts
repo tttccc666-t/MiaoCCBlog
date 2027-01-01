@@ -72,9 +72,9 @@ export function notify(text: string, error = false) {
 export function report(error: unknown) {
   notify(errorMessage(error), true)
 }
-export async function api<T>(path: string, data?: object, signal?: AbortSignal) {
+export async function api<T>(path: string, data?: object, signal?: AbortSignal, onStream?: (response:Response)=>Promise<T>) {
   try {
-    return await request<T>(entry + '/api/' + path, data, state.csrf, signal)
+    return await request<T>(entry + '/api/' + path, data, state.csrf, signal, onStream)
   } catch (error) {
     if (state.authenticated && error instanceof RequestError && [401, 403].includes(error.status)) {
       expired.value = true

@@ -21,6 +21,28 @@
 - 从四项统计直接进入文章和评论列表。在「最近编辑」继续写作，或从「自动暂存」恢复未完成的内容。快捷操作支持写说说、新建页面、上传图片和审核留言。
 - 在后台按 `Ctrl/Cmd + K` 搜索文章、草稿、说说和独立页面，也可用方向键与回车直接执行操作。后台可收起侧栏，明暗主题独立于前台保存。
 
+### Gemini 写作协作
+
+协作是可选的后台功能，默认没有密钥。已有站点更新后先执行 `php bin/blog migrate`，并确认 PHP-FPM 已启用 cURL，可以通过 HTTPS 访问 `generativelanguage.googleapis.com`。
+
+1. 登录管理中心，在侧栏打开「Gemini 设置」。也可以在文章编辑器内点「Gemini」直接配置，不用离开未保存的草稿。
+2. 到 [Google AI Studio](https://aistudio.google.com/api-keys) 创建密钥，粘贴到「API 密钥」。默认使用 [Gemini 3.1 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite)，可点「获取模型」选择其他候选模型，或手填支持文本生成的模型 ID。
+3. 点「测试连接」，确认模型能返回文字后点「保存设置」。测试仅发送固定短句。新建的密钥若立即收到 401，可按 [Google 的说明](https://ai.google.dev/gemini-api/docs/api-key) 等约一分钟再试。保存后密钥框会清空，留空保留现有密钥。这里还可以设置写作偏好、暂停协作或移除密钥。撤销 Google 侧的密钥需在 AI Studio 操作。
+
+**在文章里使用**
+
+- 选中 Markdown 原文，点「Gemini」或按 `Alt + G`。选段优先，未选择时可发全文，纯讨论可以选「不附正文」。标题只有在你主动写入要求时才会附上。发送前点击「查看发送内容」核对正文、偏好、追问内容与本轮要求，按 `Ctrl/Cmd + Enter` 发送。
+- 可润色、校对、精简、扩写、翻译、续写、自由对话或生成分享文案。还可以先拟大纲再起草，或先审稿再按建议润色。每一步都能先修改要求再发送。最多附带最近四轮对话，可取消勾选。切换任务或范围会清空原对话。
+- 改写后点击对照中的高亮片段即可逐处取舍，也可直接编辑结果。对常见的代码、链接、数字变化，浏览器会提示第一处差异，仍需亲自核对。支持停止生成、切换版本、复制、插入、追加、替换和撤销最近一次填入。未完整收到回复时不会把残稿当成结果。
+- 「发布建议」可分别选用候选标题、摘要、分类、标签和文章地址。已有标签会保留，已有地址默认不改。填入后仍在编辑器内，沿用原有暂存和手动保存流程。Gemini 无权直接发布、审核、修改设置或读取其他草稿。
+- 说说、独立页面、个人介绍、签名、描述和公告也支持协作。拟留言回复时可以先删去隐私信息，不附昵称和网址字段。生成图片替代文字时只发送所选图片重新编码的 JPEG 缩略图，最长边不超过 1024 像素。
+
+**用量和隐私**
+
+仅在你主动操作时，本站 PHP 服务才会向 [Gemini API](https://ai.google.dev/api/generate-content) 发起请求。访客页面没有协作入口。对话在当前窗口内存中保留，关闭协作后清空。服务端只记录按日汇总的次数、完成数和返回的 token 用量。默认每天最多 50 次，可设为 1 到 1000 次，北京时间零点重置。发起生成或测试后，即便失败或中止也占一次，获取模型列表不计入。本站上限只限制请求次数，实际额度及费用请查看 [AI Studio 用量](https://aistudio.google.com/usage) 和项目账单。
+
+正文、图片、偏好和附带上下文会交给 Google 处理。请先阅读 [Gemini API 数据使用条款](https://ai.google.dev/gemini-api/terms)，不要提交密码、私密内容或未经允许的他人信息。请在 HTTPS 管理页面填写密钥，勿写入仓库、文章或前端环境变量。
+
 ### 文章
 
 - 在「文章管理」点「写文章」。正文支持 Markdown、代码高亮、表格、任务列表、脚注、图片粘贴与拖放。可以导入 UTF-8 的 Markdown 或文本文件，也可将当前正文导出为 `.md`。导入会覆盖当前正文，导出保留图片链接。
@@ -64,7 +86,7 @@
 
 ## 本地运行
 
-使用 PHP 8.1 及以上的 8.x 版本、Composer 2、Node.js 20.19 或 22.12 及以上兼容版本。PHP 需要 PDO SQLite（含 JSON 函数）、DOM、XMLWriter、mbstring、Sodium 和支持 WebP 的 GD。缓存主题图使用 cURL，输入中文域名建议安装 intl。
+使用 PHP 8.1 及以上的 8.x 版本、Composer 2、Node.js 20.19 或 22.12 及以上兼容版本。PHP 需要 PDO SQLite（含 JSON 函数）、DOM、XMLWriter、mbstring、Sodium 和支持 WebP 的 GD。缓存主题图和使用 Gemini 需要 cURL，输入中文域名建议安装 intl。
 
 ```sh
 composer install
@@ -95,6 +117,28 @@ php -S 127.0.0.1:8080 -t public public/index.php
 4. 使用反向代理时，让 HTTPS 请求通过加密连接回源。使用 Cloudflare 的站点可以按主机名设置[配置规则](https://developers.cloudflare.com/rules/configuration-rules/settings/)，开启 [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)。只信任[官方列出的代理地址](https://www.cloudflare.com/ips/)提供的真实 IP 请求头，避免把所有访客计入同一个限流桶。
 5. 动态 HTML、接口和管理页面应遵守源站的缓存策略。只对带版本哈希的静态资源启用长缓存。请勿将入口、会话或密码发送给第三方分析服务。
 
+### 受限网络中的可选配置
+
+PHP-FPM 能直接访问 Google 时，无需额外服务。若站点使用 systemd 的 `PrivateNetwork=yes` 和 `RestrictAddressFamilies=AF_UNIX`，可以保留隔离，通过 [systemd-socket-proxyd](https://www.freedesktop.org/software/systemd/man/latest/systemd-socket-proxyd.html) 将本地套接字转发至固定的 `generativelanguage.googleapis.com:443`。PHP 使用 [cURL 的 Unix 套接字](https://curl.se/libcurl/c/CURLOPT_UNIX_SOCKET_PATH.html) 建立 TLS 连接，仍校验 Google 的主机名和证书。转发服务不需要密钥，不监听公网端口。
+
+示例假设 PHP 用户为 `miaocc`。先核对服务文件内的可执行文件路径、系统用户和组名。套接字只供该用户访问，示例允许两条并行连接。
+
+```sh
+install -m 0644 deploy/miaocc-gemini.{socket,service} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now miaocc-gemini.socket
+```
+
+在本站独立的 PHP-FPM 池中添加 `env[MIAO_GEMINI_SOCKET] = /run/miaocc-gemini.sock`，验证配置后平滑重载。可用以下命令测试到 Google 公开接口的 TLS 连接，全程不需要密钥。
+
+```sh
+runuser -u miaocc -- curl --fail --silent --show-error --output /dev/null \
+  --unix-socket /run/miaocc-gemini.sock \
+  'https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta'
+```
+
+长文流式调用最多等待 105 秒，连续 35 秒未返回可见文字会中止。普通生成和测试最多等待 38 秒。建议将该池的 `request_terminate_timeout` 设为 `120s`，网关读取超时至少 50 秒，并允许 `X-Accel-Buffering: no` 逐段传输。为访客和自动暂存预留 PHP 工作进程。本站独立池使用动态模式，最多 4 个进程，保留 1 到 2 个空闲进程。
+
 ## 运维与备份
 
 生产环境的 CLI 命令应与 PHP-FPM 使用相同用户和相同的 `MIAO_STORAGE`。未指定时，数据目录为项目根目录下的 `storage/`。
@@ -115,6 +159,8 @@ php -S 127.0.0.1:8080 -t public public/index.php
 
 **启用两步验证时，另行安全备份 `storage/factor.key`。** 该文件用于解密验证密钥。会话和这个文件都不在备份目录内。`reset` 只重设密码，仍需完成两步验证。丢失设备和所有备用码时，服务器管理员可使用 `disable-2fa` 应急恢复并重新绑定。
 
+**启用 Gemini 后，另行安全备份 `storage/gemini.key`。** API 密钥经 Sodium 加密后保存在数据库中，解密文件只在首次保存密钥时生成，权限为 0600。快照包含密文和协作偏好，不包含解密文件。将解密文件和数据库分开保管。恢复时可将对应文件放回同一数据目录并确保 PHP 用户可读，或在后台重新填写 API 密钥。管理中心的内容 JSON 不含 Gemini 配置、凭据和用量。
+
 恢复时先校验备份，暂停写入并保留旧目录。将已校验的数据库、图片及插画复制到全新的私有数据目录，需要时单独恢复密钥。请勿混用旧的 WAL 或会话文件。以下命令只在新目录准备副本，完成后再按部署配置切换 `MIAO_STORAGE` 并重载服务。
 
 ```sh
@@ -131,6 +177,7 @@ MIAO_STORAGE=/private/restore-01 php bin/blog migrate
 ```sh
 php tests/smoke.php
 php tests/features.php
+php tests/gemini.php
 npm run check
 npm run build
 npm run test:browser
@@ -141,6 +188,8 @@ npm audit
 PHP 测试会在系统临时目录中创建独立数据库，覆盖发布状态、定时可见性、冲突保护、分类、标签、搜索、互动、暂存版本、媒体引用、订阅格式、站点地图、两步验证与备份校验。测试结束自动清理。
 
 浏览器测试需要先构建前端并在本机安装 Chromium。可指定 `PHP_BINARY` 和 `CHROMIUM_PATH`，默认分别为 `php` 和 `/usr/bin/chromium`。测试在本地回环地址启动一个全新站点，检查入口隔离、后台写作和发布、查找替换、手机预览、目录定位、摘录与静音加载，结束后清除临时数据。
+
+Gemini 测试使用临时随机密钥与模拟响应，无需 Google 账号，不会消耗模型额度。覆盖后台权限、凭据存储与恢复、并发额度、请求范围、流式响应、异常中断、选段修改、版本切换、细节核对和发布建议。
 
 ## 设计、音效与插画
 

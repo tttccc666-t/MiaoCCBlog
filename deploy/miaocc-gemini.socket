@@ -1,0 +1,12 @@
+[Unit]
+Description=Private transport for Gemini API requests from the blog
+
+[Socket]
+ListenStream=/run/miaocc-gemini.sock
+SocketUser=miaocc
+SocketGroup=miaocc
+SocketMode=0600
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

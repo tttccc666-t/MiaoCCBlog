@@ -35,6 +35,9 @@ try {
         if ($result['needs_factor_key']) {
             echo "此快照启用了两步验证，请单独安全保存 storage/factor.key。\n";
         }
+        if ($result['needs_gemini_key']) {
+            echo "此快照配置了 Gemini。请单独安全保存 storage/gemini.key，或恢复后重新填写 API 密钥。\n";
+        }
         exit;
     }
     $db = new Database(null, $action === 'init' || $action === 'migrate');

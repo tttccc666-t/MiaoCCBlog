@@ -8,6 +8,8 @@ import ImageField from './ImageField.vue'
 import MediaPicker from './MediaPicker.vue'
 import HistoryDialog from './HistoryDialog.vue'
 import TextFinder from './TextFinder.vue'
+import GeminiButton from './GeminiButton.vue'
+import type { PublishFields } from './gemini'
 import { useAutosave } from './versions'
 
 const props = defineProps<{id?:number;recover?:string}>()
@@ -25,6 +27,11 @@ const title = ref<HTMLInputElement>()
 const matchLayer=ref<HTMLDivElement>()
 const searching=ref(false)
 const finder=ref<InstanceType<typeof TextFinder>>()
+const assistant=ref<InstanceType<typeof GeminiButton>>()
+function updateMetadata(fields:Partial<PublishFields>) {
+  Object.assign(post.value,fields)
+  if (!focused.value && (split.value || preview.value)) nextTick(toSettings)
+}
 function findText() {
   if (preview.value || busy.value) return
   if (searching.value) finder.value?.focus()
@@ -159,6 +166,11 @@ function tagKey(event:KeyboardEvent) {
 }
 function shortcut(event:KeyboardEvent) {
   if (document.querySelector('dialog[open]')) return
+  if (event.code==='KeyG' && event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing && !preview.value) {
+    event.preventDefault()
+    assistant.value?.open()
+    return
+  }
   if (event.key==='Escape') {
     if (searching.value) finder.value?.close()
     else if (focused.value) focused.value=false
@@ -402,6 +414,8 @@ onBeforeUnmount(() => {
           <button class="icon-btn" :title="focused?'退出专注写作':'专注写作'" @click="focused=!focused"><Minimize2 v-if="focused"/><Maximize2 v-else/></button>
           <button class="icon-btn find-btn" title="查找与替换" aria-label="查找与替换" :disabled="busy" :aria-expanded="searching" @click="searching?finder?.close():findText()"><Search/></button>
         </div>
+        <GeminiButton v-show="!preview" :key="post.id || 'new'" ref="assistant" kind="post" v-model="post.body"
+          :editor="text" :post="post" :disabled="busy" @metadata="updateMetadata"/>
         <div class="segmented">
           <button :aria-pressed="!preview&&!split" @click="chooseMode('edit')">编辑</button>
           <button class="split-button" :aria-pressed="split" @click="chooseMode('split')">分栏</button>

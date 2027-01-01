@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { checkGemini } from './gemini-browser.mjs'
 
 const cwd=fileURLToPath(new URL('..',import.meta.url))
 const php=process.env.PHP_BINARY || 'php'
@@ -97,6 +98,7 @@ try {
   await page.setViewportSize({width:1536,height:1024})
 
   await page.goto(entry)
+  assert.equal((await context.request.get(entry+'/api/gemini')).status(),401)
   await page.getByLabel('用户名').fill(user)
   await find('input[autocomplete="current-password"]').fill(pass)
   await page.getByLabel('在此浏览器记住入口').check()
@@ -106,6 +108,7 @@ try {
   await find('input[autocomplete="new-password"]').last().fill(password)
   await button('保存并进入管理中心').click()
   await waitFor('.stats')
+  await checkGemini({base,entry,page,context,button,link,fits})
   await alias(303)
   await page.goto(base)
   await waitFor('.identity.has-entry')

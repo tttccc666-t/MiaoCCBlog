@@ -1,0 +1,233 @@
+.gemini-setup .gemini-model,.gemini-probe button,.gemini-feedback,.gemini-feedback p {display:flex;align-items:center;gap:10px}
+.gemini-setup :is(.field,.panel) {min-width:0}
+.gemini-setup .field small.error {color:var(--error)}
+.gemini-setup a {width:fit-content}
+.gemini-setup .field .between {flex-wrap:wrap}
+.gemini-setup #gemini-model {font-family:var(--mono)}
+.gemini-setup .gemini-probe {flex-wrap:wrap;margin-bottom:-14px}
+.gemini-setup .gemini-probe button.error {font-size:14px;min-height:36px;gap:5px}
+.gemini-probe button.error:hover {text-decoration:underline;text-underline-offset:4px}
+.gemini-model input {flex:1 1 220px;min-width:0}
+.gemini-model button {flex:none}
+.gemini-budget progress {display:block;width:100%;height:7px;border:0;background:var(--soft);border-radius:8px;overflow:hidden;margin:12px 0;accent-color:var(--accent)}
+.gemini-budget progress::-webkit-progress-bar {background:var(--soft)}
+.gemini-budget progress::-webkit-progress-value {background:var(--accent);border-radius:8px}
+.gemini-count {color:var(--muted);display:flex;align-items:baseline;gap:9px;font-size:16px}
+.gemini-count strong {font:650 40px/1.15 var(--sans);color:var(--ink)}
+.gemini-budget .field {border-top:1px solid var(--line);padding-top:18px}
+.gemini-privacy {font-size:15px;line-height:1.8;color:var(--copy);gap:14px}
+.gemini-privacy h2 {color:var(--ink)}
+.gemini-feedback {position:sticky;bottom:0;background:var(--paper);padding:14px var(--pad);border-top:1px solid var(--line);z-index:1;justify-content:space-between}
+.gemini-feedback .button {margin-left:auto}
+.gemini-feedback p {font-size:14px}
+@media (max-width:600px) {
+  .gemini-model {flex-wrap:wrap}
+  .gemini-setup .gemini-model input {flex-basis:100%}
+  .gemini-setup .field input,.gemini-setup select,.gemini-setup .field textarea {font-size:16px}
+  .gemini-feedback {flex-wrap:wrap}
+}
+
+/* Match the editor chrome. The writing panel itself is lazy loaded. */
+.gemini-tools,.gemini-open,.gemini-rail button,.gemini-accept,.gemini-progress p,.gemini-heading,.gemini-selectors,.gemini-disclosure,.gemini-version,.gemini-compose .error {display:flex;align-items:center}
+.gemini-tools {display:inline-flex;gap:4px;flex:none}
+.gemini-open {border-radius:8px;min-height:34px;padding:5px 10px;gap:7px;font-size:14px;line-height:1.5;font-weight:600;color:var(--accent)}
+.gemini-open:hover,.gemini-open:focus-visible,.tool-row .gemini-open {background:var(--wash)}
+.tool-row .gemini-open {font-size:15px;padding:7px 12px}
+.tool-row .gemini-open:hover {box-shadow:inset 0 0 0 1px var(--accent)}
+.gemini-open svg {stroke-width:1.8}
+.tool-row .gemini-tools {margin-left:auto}
+.gemini-tools .icon-btn {color:var(--accent)}
+.reply-form .actions,.settings-grid .between:has(.gemini-tools) {flex-wrap:wrap}
+@container (max-width:980px) {
+  .tool-row:has(.gemini-tools) .tools {flex:1 1 100%;justify-content:space-between;gap:0}
+  .tool-row .gemini-tools {margin-left:0}
+}
+@container (max-width:340px) {
+  .tool-row:has(.gemini-tools) {column-gap:4px}
+  .tool-row .gemini-open {padding:6px 7px}
+  .tool-row .gemini-tools .icon-btn {width:28px}
+}
+.gemini-dialog {
+  --gpad:clamp(18px,2.05vw,32px);
+  width:min(1010px,94vw);max-width:none;max-height:none;height:min(770px,91dvh);
+  padding:0;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:17px;
+  box-shadow:0 20px 90px #0a163633;overflow:hidden
+}
+.gemini-dialog[open] {animation:enter-panel .22s cubic-bezier(.2,.65,.35,1)}
+.gemini-dialog::backdrop {background:rgb(14 21 25 / 34%);backdrop-filter:blur(3px)}
+.gemini-frame,.gemini-paper {display:flex;flex-direction:column;height:100%;min-width:0;min-height:0}
+.gemini-heading {flex:none;padding:17px 20px 17px 26px;border-bottom:1px solid var(--line);justify-content:flex-start;gap:18px}
+.gemini-heading h2 {font-size:21px;gap:10px;white-space:nowrap}
+.gemini-heading h2 svg {color:var(--accent);width:23px;height:23px;stroke-width:1.8}
+.gemini-model-name {font:13px/1.4 var(--mono);color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gemini-heading .actions {gap:6px;margin-left:auto}
+.gemini-work {display:grid;grid-template-columns:184px minmax(0,1fr);flex:1;min-height:0}
+.gemini-work.single {display:block}
+.gemini-dialog:has(.single) {width:min(730px,94vw)}
+.gemini-rail {background:color-mix(in srgb,var(--desk) 62%,var(--paper));border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin;padding:18px 12px}
+.gemini-rail button {position:relative;gap:12px;border-radius:8px;width:100%;padding:10px 14px;font-size:15px;font-weight:550;min-height:43px;color:var(--copy);margin-bottom:3px}
+.gemini-rail button:hover {background:var(--soft)}
+.gemini-rail button[aria-pressed=true] {color:var(--accent);background:var(--wash);font-weight:650}
+.gemini-rail button:nth-child(6),.gemini-rail button:nth-child(11) {margin-top:25px}
+.gemini-rail button:is(:nth-child(6),:nth-child(11))::before {content:"";position:absolute;inset:-13px 12px auto;border-top:1px solid var(--line)}
+.gemini-dialog .gemini-task-picker {display:none}
+.gemini-selectors {flex:none;gap:8px;padding:14px var(--gpad);border-bottom:1px solid var(--line)}
+.studio .gemini-selectors :is(select,input) {font-size:14px;width:auto;max-width:100%;padding:6px 9px;min-height:36px}
+.gemini-scope {position:relative;min-width:0;max-width:100%}
+.gemini-scope svg {position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.studio .gemini-scope select {padding-left:34px}
+.studio .gemini-selectors input {width:118px}
+.gemini-selectors>strong {margin-right:auto}
+.gemini-content {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:24px var(--gpad);overflow-wrap:anywhere;display:flex;flex-direction:column;gap:16px}
+.gemini-content:focus-visible {outline-offset:-4px;outline-width:1px}
+.gemini-content h3 {font-size:22px;line-height:1.4;font-weight:650}
+.gemini-hint {color:var(--muted);line-height:1.75}
+.gemini-content h3+.gemini-hint {margin-top:-9px}
+.gemini-text {font-size:17px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.gemini-source {border-left:3px solid var(--aqua);margin-top:8px;padding:0 0 0 18px}
+.gemini-source strong {display:block;font-size:14px;margin-bottom:8px;color:var(--muted);font-weight:500}
+.gemini-source .gemini-text {color:var(--copy)}
+.gemini-picture {display:block;object-fit:contain;width:100%;height:100%;min-height:0;background:var(--soft);border-radius:10px}
+.gemini-inspiration {max-width:470px}
+.gemini-inspiration button {display:flex;align-items:center;justify-content:space-between;gap:18px;font-size:15px;padding:14px 0;border-bottom:1px solid var(--line);width:100%;color:var(--copy);text-align:left}
+.gemini-inspiration button:hover {color:var(--accent)}
+.gemini-progress {flex:auto;overflow:auto;scrollbar-width:thin}
+.gemini-progress p,.gemini-compose .error {gap:8px;font-size:14px;margin-bottom:12px}
+.gemini-compose .error .subtle {flex:none;margin-left:auto}
+.gemini-check {font-size:14px;color:var(--copy);background:var(--soft);border:1px solid var(--edge);border-radius:8px;padding:9px 14px;line-height:1.7}
+.gemini-check summary {color:var(--ink);font-weight:600;cursor:pointer}
+.gemini-check p {margin-top:6px}
+.gemini-check strong {margin-right:8px}
+.gemini-check del,.gemini-check ins {white-space:pre-wrap;font:14px/1.65 var(--mono)}
+.gemini-check del {color:var(--error)}
+.gemini-check ins {color:var(--accent);text-decoration:none}
+.gemini-progress p {color:var(--accent)}
+.gemini-result-head {flex:none;flex-wrap:wrap;gap:6px}
+.gemini-result-head .segmented button {font-size:14px;padding:6px 12px}
+.gemini-result-head .segmented button[aria-pressed=true] {color:var(--accent)}
+.gemini-version {gap:3px;color:var(--muted);font-size:13px}
+.gemini-version .icon-btn {width:30px;height:32px}
+.gemini-question {color:var(--muted);font-size:14px;overflow:auto;max-height:96px;flex:none;white-space:pre-wrap}
+.gemini-diff button {white-space:pre-wrap;overflow-wrap:anywhere;display:inline;text-align:inherit;line-height:inherit;vertical-align:baseline;word-break:break-word;border-radius:3px;max-width:100%}
+.gemini-diff button:hover {outline:1px dashed var(--accent);outline-offset:2px}
+.gemini-diff del,.gemini-diff ins {border-radius:3px;padding:2px 0}
+.gemini-diff del {color:var(--error);background:color-mix(in srgb,var(--error) 9%,var(--paper))}
+.gemini-diff ins {color:var(--accent);background:var(--wash);text-decoration:none;border-bottom:1px solid var(--aqua)}
+.gemini-diff .skipped del {text-decoration:none;color:var(--ink);background:var(--soft)}
+.gemini-diff .skipped ins {text-decoration:line-through;background:var(--soft);color:var(--muted);border:0}
+.studio .gemini-edit {flex:1 0 175px;font-size:16px;resize:none;min-height:170px;line-height:1.9}
+.gemini-accept {display:flex;align-items:center;gap:6px;padding:9px var(--gpad);flex-wrap:wrap}
+.gemini-accept small {font-size:13px;color:var(--muted);margin-right:auto}
+.gemini-accept .subtle {margin:0 12px}
+.gemini-accept .button {font-size:15px;min-height:40px;padding:7px 15px}
+.gemini-accept .icon-btn {color:var(--copy)}
+.gemini-compose {padding:15px var(--gpad) 18px;border-top:1px solid var(--line)}
+.gemini-prompt {position:relative}
+.studio .gemini-prompt textarea {padding:12px 62px 12px 15px;min-height:84px;max-height:24vh;font-size:15px;border-radius:12px;resize:none}
+.gemini-send {display:grid;place-items:center;border-radius:9px;position:absolute;right:11px;bottom:11px;width:37px;height:37px;background:var(--primary);color:white}
+.studio .gemini-send svg {stroke-width:2.2;width:21px;height:21px}
+.gemini-send:hover {background:var(--hover)}
+.gemini-disclosure {justify-content:space-between;gap:6px 14px;font-size:13px;flex-wrap:wrap;color:var(--muted);margin-top:10px}
+.gemini-disclosure label {display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.studio .gemini-dialog input:is([type=checkbox],[type=radio]) {display:inline-block;width:17px;height:17px;accent-color:var(--primary);cursor:pointer;flex:none;margin:0;padding:0}
+.gemini-dialog input:is([type=checkbox],[type=radio]):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.gemini-preferences {background:var(--desk);overflow:auto;flex:1;min-height:0}
+.gemini-preferences .settings-grid {padding:20px;gap:16px}
+.gemini-preferences .stack {gap:18px}
+.gemini-preferences .panel {padding:17px}
+.gemini-preferences .gemini-model {flex-wrap:wrap}
+.gemini-onboard {padding:16px 22px 0;color:var(--copy)}
+.gemini-preferences .gemini-setup .gemini-probe {margin-bottom:-8px}
+.gemini-metadata {display:grid;gap:15px;word-break:break-word}
+.gemini-metadata fieldset {padding:0}
+.gemini-metadata legend,.gemini-metadata strong {font-size:15px;font-weight:650;color:var(--ink);margin-bottom:6px;padding:0;display:block}
+.gemini-metadata label {display:flex;align-items:baseline;gap:10px;line-height:1.75;cursor:pointer;padding-block:4px;color:var(--copy)}
+.gemini-metadata label:hover {color:var(--accent)}
+.gemini-metadata input {transform:translateY(3px)}
+.gemini-metadata>label,.gemini-metadata>fieldset:not(:first-child) {border-top:1px solid var(--line);padding-top:12px}
+.gemini-metadata .muted {display:block;margin-top:6px}
+.gemini-tags {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gemini-tags label {position:relative;border-radius:7px;background:var(--soft);padding:5px 12px;gap:6px;align-items:center}
+.gemini-tags label:has(input:checked) {color:var(--accent);background:var(--wash)}
+.gemini-tags label:focus-within {outline:2px solid var(--accent)}
+.gemini-tags input {position:absolute;opacity:0}
+.gemini-tags label svg {width:15px;height:15px}
+@media (max-width:780px) {
+  .gemini-work {display:block}
+  .gemini-rail {display:none}
+  .gemini-dialog .gemini-task-picker {display:block;font-weight:650;color:var(--accent)}
+  .gemini-selectors {flex-wrap:wrap}
+  .gemini-heading {padding:13px 15px 13px 20px;gap:12px}
+  .gemini-heading h2 {font-size:18px}
+}
+@media (max-width:600px) {
+  .gemini-dialog,.gemini-dialog:has(.single) {--gpad:16px;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;inset:0;border:none;border-radius:0;margin:0}
+  .gemini-frame {padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+  .gemini-heading {padding:9px 10px 9px var(--gpad)}
+  .gemini-heading h2 {font-size:17px;gap:8px}
+  .gemini-heading .actions {gap:4px}
+  .gemini-heading h2 svg {width:20px;height:20px}
+  .gemini-model-name {display:none}
+  .gemini-selectors {padding:10px var(--gpad);gap:7px 10px}
+  .gemini-work:not(.single) .gemini-selectors {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gemini-scope {grid-row:2;grid-column:1/-1}
+  .studio .gemini-selectors :is(select,input) {font-size:14px;padding:6px 8px;min-height:36px}
+  .studio .gemini-selectors input {grid-row:2;grid-column:2}
+  .gemini-scope:has(~input) {grid-column:1}
+  .gemini-scope:has(~input) svg {display:none}
+  .studio .gemini-scope:has(~input) select {padding-inline:6px}
+  .studio .gemini-scope select {width:100%;padding-left:26px}
+  .gemini-scope svg {left:7px;width:15px}
+  .gemini-content {padding-block:15px;gap:12px}
+  .gemini-content h3 {font-size:19px}
+  .gemini-source {margin-top:0;padding-left:12px}
+  .gemini-text {font-size:16px;line-height:1.85}
+  .gemini-result-head .segmented button {padding:6px 9px}
+  .gemini-version {margin-left:auto}
+  .gemini-accept {gap:4px;padding:7px 12px}
+  .gemini-accept .subtle {margin-inline:5px}
+  .gemini-accept small {font-size:0}
+  .gemini-accept .button {padding-inline:10px;gap:5px}
+  .gemini-compose {padding:12px var(--gpad)}
+  .gemini-disclosure {margin-top:8px;font-size:12px}
+  .studio .gemini-prompt textarea {padding:10px 55px 9px 12px;font-size:16px;min-height:74px}
+  .gemini-send {bottom:9px;right:9px}
+  .gemini-preferences .settings-grid {padding:12px}
+  .gemini-onboard {padding:13px 16px 2px}
+}
+@media (max-height:540px) {
+  .gemini-dialog {height:100dvh;max-height:100dvh}
+  .gemini-frame {overflow:auto}
+  .gemini-work {flex:1 0 390px}
+  .gemini-heading {padding-block:5px}
+  .gemini-selectors,.gemini-compose {padding-block:6px}
+  .studio .gemini-prompt textarea {min-height:52px;height:56px}
+  .gemini-accept {padding-block:4px}
+  .gemini-disclosure {margin-top:4px}
+}
+.gemini-review-line {display:flex;align-items:baseline;justify-content:space-between;gap:5px 16px;flex-wrap:wrap}
+.gemini-applied {padding-top:20px;border-top:1px solid var(--line);margin-top:6px}
+.gemini-applied strong {display:block;margin-bottom:6px;color:var(--accent);font-size:14px}
+.gemini-reference {background:var(--soft);border-radius:9px;padding:10px 14px}
+.gemini-reference summary,.gemini-disclosure button {color:var(--accent);font-weight:550}
+.gemini-reference .gemini-text {font-size:15px;margin-top:8px}
+.gemini-conversation article {margin:0 0 12px;padding:4px 0 18px;border-bottom:1px solid var(--line)}
+.gemini-conversation .gemini-question {margin-bottom:8px}
+.gemini-compose {position:relative}
+.gemini-payload {position:absolute;inset:auto var(--gpad) calc(100% - 10px);background:var(--paper);border:1px solid var(--edge);border-radius:12px;padding:0 16px 14px;max-height:min(360px,38dvh);overflow:auto;overscroll-behavior:contain;box-shadow:0 6px 36px #0001;z-index:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.gemini-payload .between {position:sticky;top:0;background:var(--paper);font-size:16px;padding:6px 0;border-bottom:1px solid var(--line)}
+.gemini-payload p {font-size:14px;margin-top:8px;line-height:1.75;color:var(--copy)}
+.gemini-payload img {max-height:135px;margin-top:12px}
+.gemini-disclosure button:hover {text-decoration:underline}
+.gemini-disclosure span:last-child {margin-left:auto}
+@media (max-width:600px) {
+  .gemini-disclosure span:last-child {flex:1 1 100%;text-align:right}
+  .gemini-disclosure {row-gap:4px}
+  .gemini-accept:has(.subtle+.subtle) .subtle {order:2}
+}
+@media (min-width:781px) {
+  .gemini-metadata {display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);column-gap:26px}
+  .gemini-metadata fieldset:first-child {grid-column:1;grid-row:1/span 2}
+  .gemini-metadata>label:nth-child(2) {border-top:0;padding-top:0}
+  .gemini-metadata>fieldset:not(:first-child) {grid-column:1}
+}

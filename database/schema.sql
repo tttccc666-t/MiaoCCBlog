@@ -163,3 +163,21 @@ CREATE TABLE IF NOT EXISTS studio_bookmarks (
     version INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
 );
+
+-- Only the encrypted Gemini credential is stored here. The local decryption key
+-- stays outside the public directory and outside database snapshots.
+CREATE TABLE IF NOT EXISTS gemini_config (
+    id INTEGER PRIMARY KEY CHECK(id = 1),
+    revision INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    voice TEXT NOT NULL,
+    daily_limit INTEGER NOT NULL CHECK(daily_limit BETWEEN 1 AND 1000),
+    paused INTEGER NOT NULL CHECK(paused IN (0,1)),
+    credential TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS gemini_usage (
+    day TEXT PRIMARY KEY,
+    calls INTEGER NOT NULL DEFAULT 0,
+    completed INTEGER NOT NULL DEFAULT 0,
+    tokens INTEGER NOT NULL DEFAULT 0
+);

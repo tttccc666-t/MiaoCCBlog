@@ -6,7 +6,7 @@ namespace Miao;
 use PDO;
 use RuntimeException;
 
-/** CLI-only, disk-to-disk backups. Never include session files or the factor key. */
+/** CLI-only, disk-to-disk backups. Never include session files or local encryption keys. */
 final class Backup
 {
     public static function create(Database $db, string $target): array
@@ -106,7 +106,9 @@ final class Backup
                 throw new RuntimeException('备份中缺少图片库引用的图片。请检查文件后重新制作备份。');
             }
         }
+        $hasConfig = $snapshot->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='gemini_config'")->fetchColumn();
         return ['count'=>count($manifest['files']),
+            'needs_gemini_key'=>$hasConfig && (bool)$snapshot->query("SELECT 1 FROM gemini_config WHERE credential<>''")->fetchColumn(),
             'needs_factor_key'=>(bool)$snapshot->query('SELECT count(*) FROM second_factor')->fetchColumn()];
     }
 }

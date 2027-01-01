@@ -6,5 +6,6 @@ import './styles/reader.css'
 import './styles/studio.css'
 import './styles/workspace.css'
 import "./styles/dashboard.css"
+import './styles/gemini.css'
 
 createApp(Studio).mount('#studio')

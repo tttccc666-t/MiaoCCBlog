@@ -15,6 +15,7 @@
     "@fontsource/orbitron": "^6.0.0",
     "@fontsource/space-grotesk": "^6.0.2",
     "@lucide/vue": "^1.98.0",
+    "diff": "^10.0.1",
     "highlight.js": "^11.13.0",
     "qrcode.vue": "^3.11.1",
     "simple-icons": "^16.42.0",

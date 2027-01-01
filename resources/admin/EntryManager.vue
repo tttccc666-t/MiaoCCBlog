@@ -5,6 +5,7 @@ import { api, dateText, notify, report, useChanges, type Picture } from './state
 import ImageField from './ImageField.vue'
 import MediaPicker from './MediaPicker.vue'
 import Pager from './Pager.vue'
+import GeminiButton from './GeminiButton.vue'
 
 type Kind = 'page'|'moment'
 interface Card { title:string; url:string; description:string; image:string }
@@ -153,6 +154,7 @@ onMounted(()=>{
           </template>
           <div class="between">
             <strong>{{ pages?'正文':'说说内容' }}</strong>
+            <GeminiButton v-show="!preview" :kind="kind" v-model="content.body" :editor="text" :disabled="disabled"/>
             <div class="segmented">
               <button :aria-pressed="!preview" @click="preview=false">编辑</button>
               <button :aria-pressed="preview" @click="showPreview">预览</button>

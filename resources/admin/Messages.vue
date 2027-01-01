@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { MessagesSquare, RefreshCw } from '@lucide/vue'
 import { api, dateText, notify, report, state, useChanges } from './state'
 import Pager from './Pager.vue'
+import GeminiButton from './GeminiButton.vue'
 
 const filters = {pending:'待审核',approved:'已公开',hidden:'已隐藏',all:'全部'}
 type Status = Exclude<keyof typeof filters,'all'>
@@ -90,6 +91,7 @@ onMounted(() => load())
             <textarea v-model="reply" aria-label="回复内容" rows="3" maxlength="3000" placeholder="写下回复，清空后保存可移除回复"></textarea>
             <div class="actions"><button :disabled="busy" class="button">保存回复</button>
               <button type="button" class="button ghost" @click="cancel">取消</button>
+              <GeminiButton kind="reply" :message="item.message" v-model="reply" label="拟回复" :disabled="busy"/>
             </div>
           </form>
           <p v-else-if="item.reply" class="reply-text"><strong>我的回复</strong>　{{ item.reply }}</p>

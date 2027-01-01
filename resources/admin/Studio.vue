@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import { ExternalLink, LogOut, X, CheckCircle, AlertCircle, Menu, UserRound, Search, ChevronsLeft, ChevronsRight } from '@lucide/vue'
 import { state, api, notice, canLeave, report, expired, refresh, entry, syncBookmark } from './state'
 import { sections } from './navigation'
@@ -17,7 +17,8 @@ import EntryManager from './EntryManager.vue'
 import MediaManager from './MediaManager.vue'
 import CommandMenu from './CommandMenu.vue'
 
-const panels = {images: MediaManager, messages: Messages, settings: Settings, links: Links, account: Account}
+const panels = {images: MediaManager, messages: Messages, settings: Settings, links: Links, account: Account,
+  gemini:defineAsyncComponent(()=>import('./GeminiSettings.vue'))}
 const ready = computed(() => state.authenticated && !state.mustChange)
 const route = ref(location.hash.slice(1) || 'overview')
 const editor = computed(() => route.value.match(/^(new|edit\/(\d+))(?:\/recover\/([a-f0-9]{32}))?$/))

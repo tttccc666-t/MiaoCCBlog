@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+
+// Runs only inside tests/browser.mjs's disposable installation. Settings and
+// authentication go through real PHP. No request is sent to a model provider.
+export async function checkGemini({base,entry,page,context,button,link,fits}) {
+  const f=selector=>page.locator(selector)
+  const label=name=>page.getByLabel(name,{exact:true})
+  const click=name=>button(name).click()
+  const postHeaders={'X-Miao-Request':'1','Content-Type':'application/json','Origin':base}
+  const key='local-'+randomBytes(20).toString('hex')
+  assert((await context.request.get(base+'/api/gemini')).status()===404)
+  for (const endpoint of ['gemini-save','gemini-test','gemini-write','gemini-models']) {
+    const res=await context.request.post(entry+'/api/'+endpoint,{headers:postHeaders,data:{}})
+    assert.equal(res.status(),403)
+  }
+  const calls=[]
+  const mock=async route=>{
+    const request=route.request()
+    assert.equal(request.method(),'POST')
+    assert(!request.url().includes(key))
+    const data=request.postDataJSON()
+    assert(!JSON.stringify(data).includes(key))
+    calls.push(data)
+    const usage={calls:calls.length,completed:calls.length,tokens:45}
+    const result={usage,tokens:45,model:'gemini-example'}
+    if (data.task==='publish') {
+      result.metadata={titles:['清晨的电车','下一站','雨后'],summary:'随记',category:'生活',tags:['小记'],slug:'morning'}
+      return route.fulfill({json:result})
+    }
+    const events=[{delta:'清晨'}]
+    if (data.prompt==='故意中断') events.push({error:'未收到完整的文字回复。'})
+    else {
+      result.text=data.prompt==='核对细节'?'命令 `npm update` 和[文档](/new) 98%':
+        data.history.length?'天刚亮，我坐上了电车。':'清晨，我坐上了电车。'
+      events.push({delta:result.text.slice(2)},{result})
+    }
+    return route.fulfill({contentType:'application/x-ndjson',body:events.map(event=>JSON.stringify(event)+'\n').join('')})
+  }
+  const guard=async route=>route.abort()
+  await page.route('**/api/gemini-{models,test}',guard)
+  await page.route('**/api/gemini-write',mock)
+  await link('Gemini 设置').click()
+  await label('API 密钥').fill(key)
+  await click('保存设置')
+  await f('.gemini-setup .success').waitFor()
+  await page.reload()
+  assert.equal(await label('API 密钥').inputValue(),'')
+  assert(!await page.evaluate(secret=>JSON.stringify([localStorage,sessionStorage,document.body.innerHTML]).includes(secret),key))
+  const res=await context.request.get(entry+'/api/gemini')
+  assert.match(res.headers()['cache-control'],/no-store/)
+  assert(!(await res.text()).includes(key))
+  await link('站点总览').click()
+  await link('写文章').click()
+  const field=label('文章正文')
+  const text='不附带的开头。\n\n早上我坐了电车。\n\n不附带的结尾。'
+  await field.fill(text)
+  await field.evaluate(el=>{
+    el.focus()
+    el.setSelectionRange(el.value.indexOf('早上'),el.value.indexOf('电车。')+3)
+  })
+  await page.keyboard.press('Alt+g')
+  assert.equal(await label('发送范围').inputValue(),'selection')
+  await click('查看发送内容')
+  assert(!(await f('.gemini-payload').innerText()).includes('不附带'))
+  assert.equal(calls.length,0)
+  await click('发送给 Gemini')
+  await f('.gemini-diff').waitFor()
+  assert.equal(calls[0].source,'早上我坐了电车。')
+  assert(!JSON.stringify(calls[0]).includes('不附带'))
+  assert.equal(await field.inputValue(),text)
+  await page.setViewportSize({width:320,height:669})
+  await fits()
+  await click('全部保留原文')
+  assert.equal(await f('.gemini-applied .gemini-text').innerText(),calls[0].source)
+  await click('全部采用')
+  await click('编辑结果')
+  await label('编辑生成结果').fill('我赶上清晨的电车。')
+  await label('写作要求').fill('再短一些')
+  await label('写作要求').press('Control+Enter')
+  await f('.gemini-version').waitFor()
+  assert.equal(calls[1].history[0].answer,'我赶上清晨的电车。')
+  await click('上一版')
+  assert.equal(await label('编辑生成结果').inputValue(),'我赶上清晨的电车。')
+  await click('下一版')
+  await click('替换选段')
+  assert.equal(await field.inputValue(),text.replace(calls[0].source,'天刚亮，我坐上了电车。'))
+  await click('撤销 Gemini 修改')
+  assert.equal(await field.inputValue(),text)
+  await click('Gemini')
+  await label('发送范围').selectOption('none')
+  await label('写作要求').fill('故意中断')
+  await click('发送给 Gemini')
+  await f('.gemini-compose [role=alert]').waitFor()
+  assert(!calls[2].source && !calls[2].history.length)
+  assert.equal(await f('.gemini-accept').count(),0)
+  await click('关闭协作')
+  assert.equal(await field.inputValue(),text)
+  await page.setViewportSize({width:1536,height:1024})
+  await click('Gemini')
+  await click('发布建议')
+  await click('发送给 Gemini')
+  await click('填入所选 5 项')
+  assert.equal(await label('文章标题').inputValue(),'清晨的电车')
+  assert.equal(await label('摘要').inputValue(),'随记')
+  assert.equal(await field.inputValue(),text)
+  await click('撤销 Gemini 修改')
+  const tech='命令 `npm ci` 和[文档](/start) 99%'
+  await field.fill(tech)
+  await click('Gemini')
+  await label('写作要求').fill('核对细节')
+  await click('发送给 Gemini')
+  await f('.gemini-check summary').click()
+  assert.deepEqual(await f('.gemini-check del').allTextContents(),['`npm ci`','/start','99%'])
+  assert.deepEqual(await f('.gemini-check ins').allTextContents(),['`npm update`','/new','98%'])
+  await click('全部保留原文')
+  assert.equal(await f('.gemini-check').count(),0)
+  await click('编辑结果')
+  await label('编辑生成结果').fill('更新'+tech)
+  await click('替换全文')
+  await click('预览')
+  await f('.preview-copy').waitFor()
+  await page.keyboard.press('Escape')
+  await click('撤销 Gemini 修改')
+  assert.equal(await field.inputValue(),tech)
+  await field.fill('')
+  await link('Gemini 设置').click()
+  page.once('dialog',dialog=>dialog.accept())
+  await click('移除密钥')
+  await f('.gemini-setup .status').filter({hasText:'未配置'}).waitFor()
+  await page.unroute('**/api/gemini-write',mock)
+  await page.unroute('**/api/gemini-{models,test}',guard)
+  await link('站点总览').click()
+  await f('.stats').waitFor()
+}
