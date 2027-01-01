@@ -43,8 +43,13 @@ try {
     file_put_contents($site.'/art/123.webp','art');
     file_put_contents($site.'/sessions/old','expired');
     file_put_contents($site.'/factor.key','private');
+    file_put_contents($site.'/visits.key',random_bytes(32));
+    file_put_contents($site.'/dbip-city-lite.mmdb','optional data');
+    $db->run("INSERT INTO daily_addresses(day,token,country,region,last_seen) VALUES(?,?,'ZZ','',?)",
+        [date('Y-m-d'),bin2hex(random_bytes(16)),time()]);
     $original = Backup::create($db,$snapshot);
     testRestore($original['count']===3);
+    testRestore($original['uses_visits_key'] && !file_exists($snapshot.'/visits.key') && !file_exists($snapshot.'/dbip-city-lite.mmdb'));
     $db->run('UPDATE site SET base_url=?',['https://new.example.org']);
     file_put_contents($snapshot.'/gemini.key','private');
     file_put_contents($snapshot.'/blog.sqlite.bak','extra');
@@ -59,6 +64,7 @@ try {
     testRestore(scandir($target.'/sessions')===['.','..']);
     testRestore((fileperms($target)&0777)===0700 && (fileperms($target.'/blog.sqlite')&0777)===0600);
     $restored = new Database($target);
+    testRestore($restored->value('SELECT count(*) FROM daily_addresses')===1);
     testRestore((new Site($restored))->base==='https://example.org');
     testRestore((new Site($db))->base==='https://new.example.org');
     expectRestoreError(fn()=>Backup::restore($snapshot,$site));

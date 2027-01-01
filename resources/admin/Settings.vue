@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { api, state, useChanges, report, notify, localDate, dateText, type Settings } from './state'
 import ImageField from './ImageField.vue'
 import GeminiButton from './GeminiButton.vue'
 
 const config = ref({...state.config})
+onMounted(()=>{
+  if (location.hash==='#settings/traffic') document.getElementById('visit-settings')?.scrollIntoView({block:'center'})
+})
 const tagline = ref<HTMLInputElement>()
 const description = ref<HTMLTextAreaElement>()
 const about = ref<HTMLTextAreaElement>()
@@ -79,8 +82,14 @@ async function save() {
           <h2>阅读与互动</h2>
           <label class="toggle">启用文章评论<input type="checkbox" role="switch" v-model="config.comments"></label>
           <label class="toggle">启用留言板<input type="checkbox" role="switch" v-model="config.guestbook"></label>
+        </section>
+        <section class="panel stack" id="visit-settings">
+          <h2>访问统计</h2>
           <label class="toggle">统计页面浏览量<input type="checkbox" role="switch" v-model="config.analytics"></label>
-          <p class="muted">仅按日期、页面和内容编号汇总次数。开启后在总览显示近 14 天趋势和热门文章。关闭后停止计数并保留历史汇总。</p>
+          <p class="muted">按日期、页面和内容编号汇总浏览次数。关闭后停止所有访问统计并保留历史汇总。</p>
+          <label class="toggle">统计独立 IP 与属地<input type="checkbox" role="switch" v-model="config.audience" :disabled="!config.analytics"></label>
+          <p class="muted">需开启浏览量统计。通过站点密钥生成去重标识，统计约略属地、时段、访问渠道和设备，保留最近 90 天。统计表不保存原始 IP。访客可开启 DNT 或 GPC 退出。</p>
+          <a class="subtle" href="#traffic">查看访问分析与本地属地库</a>
         </section>
       </div>
       <section class="panel stack">

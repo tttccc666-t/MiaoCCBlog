@@ -20,6 +20,7 @@
             <a <?= $type==='' ? 'aria-current="page"' : '' ?> href="/#posts"><?= glyph('radio') ?>全部</a>
             <a <?= $type==='posts' ? 'aria-current="page"' : '' ?> href="/?type=posts#posts"><?= glyph('filetext') ?>文章</a>
             <a <?= $type==='moments' ? 'aria-current="page"' : '' ?> href="/?type=moments#posts"><?= glyph('messagesquaretext') ?>说说</a>
+            <?php if ($highlights): ?><a class="jump-spots" href="#home-highlights"><?= glyph('panelstopleft') ?>精选</a><?php endif ?>
             <a href="<?= h(Miao\Feeds::rssPath($category)) ?>" aria-label="订阅文章 RSS" title="订阅文章 RSS"><?= glyph('rss') ?></a>
         </nav>
     <?php endif ?>

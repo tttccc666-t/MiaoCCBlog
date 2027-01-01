@@ -2,7 +2,7 @@
 <?php
 declare(strict_types=1);
 
-use Miao\{Art,Auth,Backup,Database,Distribution,Doctor,Input,Library,Site};
+use Miao\{Art,Auth,Backup,Database,Distribution,Doctor,GeoDatabase,Input,Library,Site};
 
 umask(0077);
 date_default_timezone_set('Asia/Shanghai');
@@ -22,7 +22,7 @@ try {
         require dirname(__DIR__).'/app/Doctor.php';
         exit((new Doctor())->run() ? 0 : 1);
     }
-    if (!in_array($action, ['init', 'reset', 'url', 'backup', 'snapshot', 'check-backup', 'restore', 'cache-art', 'migrate', 'disable-2fa', 'rotate-entry'], true)) {
+    if (!in_array($action, ['init', 'reset', 'url', 'backup', 'snapshot', 'check-backup', 'restore', 'cache-art', 'update-geo', 'migrate', 'disable-2fa', 'rotate-entry'], true)) {
         echo <<<HELP
         php bin/blog init https://your-domain [--blank] 初始化空博客，--blank 不带示例身份和个人链接
         php bin/blog doctor                        检查 PHP、依赖、前端资源和数据库
@@ -37,6 +37,7 @@ try {
         php bin/blog check-backup /private/folder  检查备份内容和数据库完整性
         php bin/blog restore <快照目录> <新目录>    校验并恢复到新的私有数据目录
         php bin/blog cache-art                     缓存 MIKUPARA 主题插画
+        php bin/blog update-geo                    更新本地 DB-IP 属地库
         php bin/blog migrate                       补建缺少的表和索引
 
         请用与 PHP 进程相同的系统用户执行。MIAO_STORAGE 可指定存储目录。
@@ -65,6 +66,9 @@ try {
         if ($result['needs_gemini_key']) {
             echo "此快照配置了 Gemini。请单独安全保存 storage/gemini.key，或恢复后重新填写 API 密钥。\n";
         }
+        if ($result['uses_visits_key']) {
+            echo "快照有独立 IP 统计。如需延续跨日去重，请另存 storage/visits.key。恢复后可运行 update-geo 重新下载属地库。\n";
+        }
         exit;
     }
     if ($action === 'migrate' && !is_file(Database::directory().'/blog.sqlite')) {
@@ -78,6 +82,11 @@ try {
     }
     if ($action === 'cache-art') {
         Art::cache($db);
+        exit;
+    }
+    if ($action === 'update-geo') {
+        $geo = (new GeoDatabase($db))->update();
+        echo 'DB-IP City Lite '.$geo['version'].($geo['updated'] ? ' 已安装。' : ' 已是最新版本。')."\n";
         exit;
     }
     if ($action === 'backup') {

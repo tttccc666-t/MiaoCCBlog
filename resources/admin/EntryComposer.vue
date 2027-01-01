@@ -30,7 +30,7 @@ const assistant=ref<InstanceType<typeof GeminiButton>>()
 const finder=ref<InstanceType<typeof TextFinder>>()
 const imageInput=ref<HTMLInputElement>()
 const fileInput=ref<HTMLInputElement>()
-const {current,apply,travel,draft,beforeInput,readSelection,selection,canUndo,canRedo,setCaret}=useEntryBuffer(body,text,limit)
+const {current,apply,travel,draft,beforeInput,readSelection,selection,canUndo,canRedo,setCaret,measureCaret}=useEntryBuffer(body,text,limit)
 const {pending,dragging,insertImage,paste,choose,drop,drag,exportFile}=useEntryFiles(()=>props.entry,value=>emit('working',value),current,apply)
 const linked=ref(true)
 const wide=ref(false)
@@ -66,6 +66,7 @@ function changeView(view:Mode) {
 }
 function sync() {
   const el=text.value
+  if (slash.value) placeSlash()
   if (mode.value==='split' && el && linked.value) preview.value?.scrollTo(el.scrollTop/Math.max(1,el.scrollHeight-el.clientHeight))
 }
 watch(linked,sync)
@@ -91,6 +92,20 @@ function followLink(title:string,url:string) {
 }
 
 const slash=ref<{start:number;keys:Command[]}>()
+const menuPosition=ref<Record<string,string>>({})
+function placeSlash() {
+  const el=text.value
+  if (!slash.value || !el) return
+  const box=measureCaret(current())
+  if (!box) return
+  const space=el.clientHeight-box.bottom
+  const above=box.top>space
+  const available=above?box.top:space
+  menuPosition.value={
+    [above?'bottom':'top']:(above?el.clientHeight-box.top+5:box.bottom+5)+'px',
+    '--menu-height':Math.max(42,available-58)+'px'
+  }
+}
 const index=ref(0)
 const choices=ref<HTMLDivElement>()
 function hideSlash() {slash.value=undefined}
@@ -104,7 +119,7 @@ function detectSlash(e:Event) {
   if (!keys.length) return hideSlash()
   index.value=0
   slash.value={start:before.length-match[1].length-1,keys}
-  nextTick(()=>{if (choices.value) choices.value.scrollTop=0})
+  nextTick(()=>{placeSlash();if (choices.value) choices.value.scrollTop=0})
 }
 function selectSlash(key:Command) {
   if (!slash.value) return
@@ -180,6 +195,7 @@ function runShortcut(e:KeyboardEvent) {
 let observer:ResizeObserver
 onMounted(()=>{
   observer=new ResizeObserver(([box])=>{
+    if (slash.value) placeSlash()
     const canSplit=box.contentRect.width>=790
     if (wide.value===canSplit) return
     wide.value=canSplit
@@ -236,7 +252,7 @@ onBeforeUnmount(()=>observer?.disconnect())
             spellcheck="false" @paste="paste" @scroll="sync" @beforeinput="beforeInput" @input="detectSlash" @click="hideSlash();readSelection()"
             @select="readSelection" @keyup="readSelection" @focus="readSelection" @blur="hideSlash"></textarea>
           <div class="drop-cue" v-if="dragging"><ImagePlus/>松开插入图片或导入文档</div>
-          <div class="slash-menu" v-if="slash" @mousedown.prevent>
+          <div class="slash-menu" v-if="slash" :style="menuPosition" @mousedown.prevent>
             <div class="between"><span><ArrowUp/><ArrowDown/> 选择 · 回车插入</span><button class="icon-btn" aria-label="关闭快捷插入" @click="hideSlash"><X/></button></div>
             <div id="slash-options" role="listbox" aria-label="快捷插入" ref="choices">
               <button v-for="(key,i) in slash.keys" :key="key" :id="'slash-'+i" role="option" :aria-selected="index===i" tabindex="-1"

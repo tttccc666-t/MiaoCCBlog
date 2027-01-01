@@ -7,12 +7,16 @@ final class Overview
 {
     public function __construct(private readonly Database $db) {}
 
-    public function view(array $data): array
+    public function view(array $data, bool $audience = false): array
     {
+        if (($_SERVER['HTTP_DNT'] ?? '')==='1' || ($_SERVER['HTTP_SEC_GPC'] ?? '')==='1') {
+            return ['ok'=>true];
+        }
         $section = $data['section'] ?? '';
         $target = 0;
         if (!in_array($section,['home','archives','tags','search','guestbook','about','post','moments','moment','page','subscribe','series','series-index','files'],true)
-            || ($section==='files' && !(new FileLinks($this->db))->available())) {
+            || ($section==='files' && !(new FileLinks($this->db))->available())
+            || ($section==='guestbook' && !(new Site($this->db))->config['guestbook'])) {
             throw new Problem('页面不存在。',404);
         }
         $this->db->limit('page-view',90,300);
@@ -27,8 +31,12 @@ final class Overview
                 throw new Problem('页面不存在。',404);
             }
         }
+        $now = time();
         $this->db->run('INSERT INTO daily_views(day,section,target) VALUES(?,?,?)
-            ON CONFLICT(day,section,target) DO UPDATE SET views=views+1', [date('Y-m-d'),$section,$target]);
+            ON CONFLICT(day,section,target) DO UPDATE SET views=views+1', [date('Y-m-d',$now),$section,$target]);
+        if ($audience) {
+            (new Audience($this->db))->record($now,$data['channel'] ?? null);
+        }
         return ['ok'=>true];
     }
 
@@ -39,24 +47,10 @@ final class Overview
             throw new Problem('请选择 7、14、30 或 90 天。');
         }
         $now = time();
-        $days = [];
-        for ($i=$range-1; $i>=0; $i--) {
-            $days[date('Y-m-d', $now - $i*86400)] = 0;
-        }
-        $first = array_key_first($days);
-        $last = array_key_last($days);
-        $previousStart = date('Y-m-d', $now - ($range*2-1)*86400);
-        $detail = [];
-        foreach ($this->db->rows('SELECT day,section,sum(views) AS views FROM daily_views
-            WHERE day BETWEEN ? AND ? GROUP BY day,section', [$first,$last]) as $item) {
-            if (isset($days[$item['day']])) {
-                $days[$item['day']] += $item['views'];
-                $detail[$item['day']][$item['section']] = $item['views'];
-            }
-        }
-        return [
-            'range'=>$range, 'days'=>$days, 'detail'=>$detail,
-            'previous'=>(int)$this->db->value('SELECT sum(views) FROM daily_views WHERE day>=? AND day<?', [$previousStart, $first]),
+        $period = (new Traffic($this->db))->period($now,$range);
+        $first = $period['from'];
+        $last = $period['to'];
+        return $period + [
             'published'=>$this->db->value('SELECT count(*) FROM published_posts'),
             'characters'=>(int)$this->db->value('SELECT sum(length(body)) FROM published_posts'),
             'likes'=>$this->db->value('SELECT count(*) FROM likes l JOIN published_posts p ON p.id=l.post_id'),

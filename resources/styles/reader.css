@@ -89,6 +89,9 @@
 .intro p,.credits p {color:var(--muted)}
 .credits {margin-top:55px;border-top:1px solid var(--line);padding:24px 0;font-size:15px;line-height:1.9}
 .credits h2 {font-size:20px;margin-bottom:8px}
+[data-visit-choice]:not([hidden]) {display:flex;align-items:center;gap:12px;margin:16px 0;cursor:pointer;width:fit-content}
+[data-visit-choice] input {width:18px;height:18px;accent-color:var(--accent)}
+[data-visit-choice] small {display:block;color:var(--muted);font-size:14px}
 .credits dl {margin:18px 0}
 .credits dl div {display:flex;margin:5px 0;gap:20px}
 .credits dl dt {color:var(--muted);flex:none}

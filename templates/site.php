@@ -47,7 +47,7 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <?php assets('theme'); assets('site') ?>
 </head>
 <body class="<?= $home ? 'home' : 'inner' ?>"<?php if ($config['analytics'] && !in_array($view,['missing','library','preview'],true)): ?>
- data-section="<?= h($section) ?>" data-target="<?= $article['id'] ?? $entry['id'] ?? $series['id'] ?? 0 ?>"<?php endif ?>>
+ data-section="<?= h($section) ?>" data-target="<?= $article['id'] ?? $entry['id'] ?? $series['id'] ?? 0 ?>"<?= $config['audience'] ? ' data-audience' : '' ?><?php endif ?>>
 <a href="#main" class="skip">跳至正文</a>
 <header class="sky <?= $home ? ($longProfile ? 'hero expanded' : 'hero') : 'mast' ?>">
     <?php if ($home): ?>

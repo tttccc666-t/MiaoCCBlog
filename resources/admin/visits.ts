@@ -1,7 +1,12 @@
 export type Visits = {
   range:number
+  from:string
+  to:string
   days:Record<string,number>
   detail:Record<string,Record<string,number>>
+  dailyIps:Record<string,number>
+  samples:Record<string,number>
+  ips:number
   previous:number
 }
 
@@ -29,15 +34,15 @@ export function visitsPath(values:number[], max:number) {
   return d
 }
 
-const columns:Record<string,string>={
+export const columns:Record<string,string>={
   home:'首页',archives:'归档',tags:'标签',search:'搜索',guestbook:'留言板',about:'关于',
   post:'文章',moments:'说说列表',moment:'单条说说',page:'独立页面',subscribe:'订阅',
   'series-index':'专栏列表',series:'专栏',files:'文件分享',
 }
-export function visitsCSV({days,detail}:Visits) {
-  const rows=[['日期','总浏览量',...Object.values(columns)].join(',')]
+export function visitsCSV({days,detail,dailyIps,samples}:Visits) {
+  const rows=[['日期','总浏览量','当日独立 IP','计入扩展统计的浏览量',...Object.values(columns)].join(',')]
   for (const [day,total] of Object.entries(days)) {
-    rows.push([day,total,...Object.keys(columns).map(key=>detail[day]?.[key]||0)].join(','))
+    rows.push([day,total,dailyIps[day]??'',samples[day]??'',...Object.keys(columns).map(key=>detail[day]?.[key]||0)].join(','))
   }
   return '\uFEFF'+rows.join('\r\n')+'\r\n'
 }

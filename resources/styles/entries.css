@@ -116,11 +116,11 @@
 .composer-foot .save-note,.composer-foot .retry-save {display:flex;gap:6px;align-items:center}
 .composer-foot .save-note svg {color:var(--accent)}
 .composer-foot .retry-save {overflow-wrap:anywhere;text-align:left}
-.slash-menu {position:absolute;z-index:1;bottom:9px;left:var(--cell);max-width:calc(100% - 2 * var(--cell));width:302px;padding:5px;font-family:var(--text)}
+.slash-menu {position:absolute;z-index:1;left:var(--cell);max-width:calc(100% - 2 * var(--cell));width:302px;padding:5px;font-family:var(--text)}
 .slash-menu>.between {font-size:13px;color:var(--muted);padding-left:8px}
 .slash-menu>.between svg {width:15px;height:15px}
 .slash-menu .icon-btn {width:28px;height:28px}
-#slash-options {max-height:min(216px,25dvh);overflow:auto;scrollbar-width:thin}
+#slash-options {max-height:min(216px,25dvh,var(--menu-height,216px));overflow:auto;scrollbar-width:thin}
 .slash-menu [role=option] {display:flex;gap:10px;align-items:center;line-height:1.6}
 .slash-menu [role=option] svg:last-child:not(:first-child) {margin-left:auto}
 .entry-details {display:grid;grid-template-columns:minmax(256px,28%) minmax(0,1fr);gap:var(--space);align-items:start}

@@ -2,6 +2,8 @@
 /vendor/
 /public/build/
 /storage/
+*.mmdb
+*.mmdb.gz
 /dist/
 /RELEASE.json
 /public/.user.ini

@@ -4,7 +4,7 @@ import { siteInteraction } from './interaction'
 import Feedback from './components/Feedback.vue'
 import Tools from './components/Tools.vue'
 import MessageForm from './components/MessageForm.vue'
-import { request } from './http'
+import { bindPreference, skipView } from './visitPreference'
 import '@fontsource/orbitron/latin-900.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './styles/base.css'
@@ -135,16 +135,35 @@ document.querySelectorAll<HTMLElement>('#article-body :is(h1,h2,h3,h4)[id]').for
   copy.addEventListener('click', () => copyUrl(location.origin + location.pathname + '#' + encodeURIComponent(heading.id),copy))
   heading.append(copy)
 })
+// Classify the referring site in the browser. No URL or hostname is included in the counter.
+function visitChannel() {
+  if (!document.referrer) return 'direct'
+  try {
+    const {hostname}=new URL(document.referrer)
+    if (hostname===location.hostname) return 'internal'
+    if (/(^|\.)(baidu\.com|google\.(com|com\.hk|co\.jp|cn|co\.uk)|bing\.com|sogou\.com|so\.com|duckduckgo\.com|yahoo\.com|yandex\.(ru|com))$/.test(hostname)) return 'search'
+    if (/(^|\.)(bilibili\.com|b23\.tv|weibo\.(com|cn)|qq\.com|weixin\.com|zhihu\.com|douyin\.com|xiaohongshu\.com|t\.co|x\.com|twitter\.com|facebook\.com|reddit\.com|mastodon\.social)$/.test(hostname)) return 'social'
+    if (/(^|\.)(github\.com|gitlab\.com|gitee\.com|v2ex\.com|stackoverflow\.com|csdn\.net|juejin\.cn)$/.test(hostname)) return 'tech'
+    return 'external'
+  } catch {return 'direct'}
+}
+
 // Count a visible page once, without sending search strings or creating reader identifiers.
 const { section, target } = document.body.dataset
-if (section && navigator.doNotTrack !== '1' && !(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl) {
+const preference=document.querySelector<HTMLElement>('[data-visit-choice]')
+if (preference) bindPreference(preference)
+if (section && !skipView()) {
   let timer: ReturnType<typeof setTimeout>
   const schedule = () => {
     clearTimeout(timer)
     if (document.visibilityState !== 'visible') return
     timer = setTimeout(() => {
       document.removeEventListener('visibilitychange',schedule)
-      request('/api/view',{section,target:Number(target)}).catch(()=>{})
+      if (skipView() || document.visibilityState!=='visible') return
+      const channel=document.body.hasAttribute('data-audience')?visitChannel():undefined
+      void fetch('/api/view',{method:'POST',mode:'same-origin',credentials:'omit',referrerPolicy:'origin',keepalive:true,
+        headers:{'Content-Type':'application/json','X-Miao-Request':'1'},
+        body:JSON.stringify({section,target:Number(target),channel})}).catch(()=>{})
     },2000)
   }
   document.addEventListener('visibilitychange',schedule)

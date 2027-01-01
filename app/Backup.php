@@ -172,7 +172,9 @@ final class Backup
             }
         }
         $hasConfig = $snapshot->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='gemini_config'")->fetchColumn();
+        $hasAddresses = $snapshot->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='daily_addresses'")->fetchColumn();
         return ['count'=>count($manifest['files']),
+            'uses_visits_key'=>$hasAddresses && (bool)$snapshot->query('SELECT 1 FROM daily_addresses LIMIT 1')->fetchColumn(),
             'needs_gemini_key'=>$hasConfig && (bool)$snapshot->query("SELECT 1 FROM gemini_config WHERE credential<>''")->fetchColumn(),
             'needs_factor_key'=>(bool)$snapshot->query('SELECT count(*) FROM second_factor')->fetchColumn()];
     }

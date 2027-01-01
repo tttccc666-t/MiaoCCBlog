@@ -35,9 +35,15 @@ php bin/blog init http://127.0.0.1:8080 --blank
 php -S 127.0.0.1:8080 -t public public/index.php
 ```
 
+## 可选的访问分析
+
+在「站点设置 → 访问统计」分别开启页面浏览量和独立 IP 统计。扩展统计默认关闭。启用前请核对「关于 → 阅读与隐私」的说明。如有 CDN 或反向代理，请在服务器端配置可信代理和真实连接地址。
+
+进入「访问分析 → 统计设置与属地库」，或以 PHP 用户执行 `php bin/blog update-geo`，下载可选的 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)。需要 cURL 和 zlib。查询只在本地执行。使用时请保留提供方署名。详见[访问分析](README.md#访问分析)。
+
 ## 升级已有网站
 
-1. 暂停写入。使用原 PHP 用户在旧目录执行 `php bin/blog snapshot /private/backup/site-01`，先准备好私有父目录。按提示单独保管两步验证和 Gemini 的密钥。保留旧版程序与数据。
+1. 暂停写入。使用原 PHP 用户在旧目录执行 `php bin/blog snapshot /private/backup/site-01`，先准备好私有父目录。按提示单独保管两步验证和 Gemini 的密钥。如需恢复后延续独立 IP 去重，另存 `storage/visits.key`。保留旧版程序与数据。
 2. 解压到新目录并校验。保持原数据目录和权限。若使用 `MIAO_STORAGE`，请在 CLI 和 PHP-FPM 都设置相同的绝对路径。勿对已有网站再次执行 `init`。
 3. 在新目录以 PHP 用户执行 `php bin/blog migrate` 和 `php bin/blog doctor`，核对结果再切换网站根目录至新版 `public/`，平滑重载 PHP-FPM。
 4. 检查首页、登录、图片与订阅。在「站点总览 → 站点状态 → 版本与自检」核对部署包和网页实际使用的 PHP 环境。

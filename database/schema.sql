@@ -156,6 +156,27 @@ CREATE TABLE IF NOT EXISTS daily_views (
     PRIMARY KEY(day,section,target)
 );
 
+-- Short-lived, pseudonymous counts. No page, user agent or referrer is
+-- associated with a visitor token. Other dimensions are aggregated separately.
+CREATE TABLE IF NOT EXISTS daily_addresses (
+    day TEXT NOT NULL,
+    token TEXT NOT NULL,
+    country TEXT NOT NULL,
+    region TEXT NOT NULL,
+    views INTEGER NOT NULL DEFAULT 1,
+    last_seen INTEGER NOT NULL,
+    PRIMARY KEY(day,token)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS recent_addresses ON daily_addresses(last_seen);
+
+CREATE TABLE IF NOT EXISTS daily_breakdowns (
+    day TEXT NOT NULL,
+    dimension TEXT NOT NULL,
+    bucket TEXT NOT NULL,
+    views INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY(day,dimension,bucket)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS second_factor (
     admin_id INTEGER PRIMARY KEY REFERENCES admin(id) ON DELETE CASCADE,
     secret TEXT NOT NULL,

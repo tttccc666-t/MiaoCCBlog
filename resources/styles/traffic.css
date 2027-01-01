@@ -1,0 +1,168 @@
+/* Visits share the management center's restrained typography and tabular numerals. */
+.audience {
+  --plot-ip:#8062d0;display:flex;flex-direction:column;gap:var(--space);color:var(--ink)
+}
+[data-theme=night] .audience {--plot-ip:#bdadff}
+.traffic-top .actions {gap:10px}
+.traffic-top .button {gap:8px;padding-inline:18px}
+.audience .between {flex-wrap:wrap;gap:10px}
+.audience .segmented {max-width:100%}
+.audience .segmented button {padding:5px 11px;font-size:14px;line-height:1.55}
+.audience-range {margin-bottom:calc(var(--space)*-.25)}
+.audience-range>span {font-size:16px;font-weight:550}
+.audience-range small {color:var(--muted);font-weight:450;font-size:14px;margin-left:8px}
+.audience-range .segmented button {padding:6px 15px;font-size:15px}
+.audience-range .segmented svg {vertical-align:-3px;width:17px;height:17px}
+.audience-range button span {margin-left:7px}
+.traffic-hint {background:var(--wash);padding:12px 18px;color:var(--ink);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-radius:10px;font-size:14px}
+.traffic-hint .subtle {margin-left:auto;flex:none}
+.visit-totals {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:var(--cell) 0}
+.visit-totals>div {padding:0 var(--cell);min-width:0}
+.visit-totals>div+div {border-left:1px solid var(--line)}
+.visit-totals h3,.visit-totals span {color:var(--muted);display:flex;align-items:center;gap:7px}
+.visit-totals h3 {font-size:15px;font-weight:550}
+.visit-totals span {font-size:13px}
+.visit-totals strong {font-size:clamp(27px,2.35vw,40px);letter-spacing:-.025em;display:block;line-height:1.16;margin:8px 0;overflow-wrap:anywhere}
+.live-dot {display:inline-block;flex:none;width:7px;height:7px;background:var(--aqua);border-radius:50%;box-shadow:0 0 0 4px var(--wash)}
+.audience-grid {display:grid;grid-template-columns:minmax(0,1.38fr) minmax(382px,1fr);gap:var(--space)}
+.audience-grid>section {display:flex;flex-direction:column;min-width:0}
+.audience-grid h2 {letter-spacing:.01em}
+.audience-grid .between:first-child {min-height:38px}
+.audience .plot-box {min-height:220px;flex:1;margin-bottom:14px}
+.audience .plot {right:19px}
+.audience .wide-labels .plot {left:55px}
+.trend-legend {display:flex;gap:16px;font-size:14px;color:var(--copy)}
+.trend-legend span {display:flex;gap:7px;align-items:center}
+.trend-legend span::before {content:"";width:17px;height:0;border-top:3px solid var(--aqua);border-radius:2px}
+.trend-legend span+span::before {border-top:3px dashed var(--plot-ip)}
+.traffic-caption {font-size:13px;color:var(--muted);line-height:1.6;margin-top:auto;padding-top:9px}
+.traffic-caption a,.audience-settings a {text-decoration:underline;text-underline-offset:3px}
+.traffic-caption a:hover,.audience-settings a:hover {color:var(--accent)}
+.traffic-placeholder {flex:1;display:grid;text-align:center;place-content:center;color:var(--muted);font-size:14px;min-height:132px;padding:20px}
+.area-list,.rank-list {margin:0;padding:0;list-style:none}
+.device-ring {width:124px;height:124px;margin:12px auto 0;display:grid;place-items:center;border-radius:50%}
+.device-ring div {width:76%;height:76%;border-radius:50%;display:grid;place-content:center;text-align:center;background:var(--paper);color:var(--muted);font-size:13px}
+.device-ring strong {font-size:20px;line-height:1.3;color:var(--ink)}
+.rank-list button {display:flex;gap:10px;align-items:center;min-height:35px}
+.rank-list button[aria-pressed=true] {font-weight:650}
+.rank-list button i {position:static;width:10px;height:10px;border-radius:3px;z-index:auto}
+.area-head,.area-list li,.rank-head,.rank-list li {
+  display:grid;align-items:center;text-align:right;gap:10px;grid-template-columns:minmax(0,1fr) 72px 70px;font-size:14px
+}
+.area-head,.area-list li {grid-template-columns:minmax(0,1fr) 76px 70px 54px;gap:6px}
+.area-head,.rank-head {font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);padding:12px 0 7px;margin-bottom:5px}
+.area-head span:first-child,.rank-head span:first-child,.area-list li>span:first-child,.rank-list li>span:first-child {text-align:left}
+.area-head button {text-align:right;min-height:26px}
+.area-head button[aria-pressed=true] {color:var(--accent);font-weight:600}
+.area-head svg {vertical-align:-3px;width:14px;height:14px}
+.area-list li,.rank-list li {min-height:40px;line-height:1.4}
+.area-list .traffic-caption {display:block;text-align:center}
+.area-list li>span:last-child,.rank-list li>span:last-child {color:var(--muted);font-size:13px}
+.area-list li>span:first-child,.rank-list li>span:first-child {
+  position:relative;display:flex;align-items:center;isolation:isolate;padding:6px 9px;min-height:31px;min-width:0;font-weight:500
+}
+.area-list strong,.rank-list strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.area-list i,.rank-list i {position:absolute;inset:0 auto 0 0;border-radius:5px;z-index:-1;background:var(--wash);min-width:2px;transition:width .25s}
+.area-list :nth-child(n+2) i,.rank-list :nth-child(n+2) i {background:color-mix(in srgb,var(--wash) 64%,var(--paper))}
+.rank-list a {display:flex;gap:7px;align-items:center;width:100%;min-width:0}
+.rank-list a:hover {color:var(--accent)}
+.rank-list a svg {flex:none;width:14px;height:14px;color:var(--muted)}
+.rank-list small {font-size:12px;color:var(--muted);flex:none}
+.mini-page {justify-content:flex-end;gap:9px;margin-top:auto;padding-top:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.audience .mini-page .actions {gap:6px;margin-left:auto}
+.audience .mini-page input {font-size:13px;width:120px;min-width:0;flex:0 1 auto;height:32px;padding:4px 9px}
+.audience .mini-page .icon-btn {width:30px;height:30px;min-height:30px}
+.audience .mini-page svg {width:17px;height:17px}
+.hours-panel {grid-column:1/-1}
+.heatmap {display:grid;grid-template-columns:38px repeat(24,minmax(0,1fr));gap:5px;align-items:stretch;margin-top:16px}
+.heatmap span,.heat-scale {font-size:13px;line-height:1.6;color:var(--muted)}
+.heatmap .heat-tick {grid-column:span 4}
+.heatmap button,.heat-scale i {min-height:22px;height:clamp(22px,1.8vw,30px);border-radius:4px;background:color-mix(in srgb,var(--aqua) var(--weight,0%),var(--soft))}
+.heat-1 {--weight:15%}
+.heat-2 {--weight:32%}
+.heat-3 {--weight:54%}
+.heat-4 {--weight:76%}
+.heat-5 {--weight:100%}
+.heatmap button:is(.selected,:hover,:focus-visible) {outline:2px solid var(--ink);outline-offset:1px}
+.heat-scale {display:flex;align-items:center;gap:4px}
+.heat-scale i {min-height:0;width:14px;height:14px;border-radius:3px}
+.audience-settings {scroll-margin-top:calc(var(--head) + 12px)}
+.audience-settings summary {display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;font-size:16px;font-weight:600}
+.audience-settings summary::-webkit-details-marker {display:none}
+.audience-settings summary span {margin-left:auto;font-size:14px;color:var(--muted);font-weight:450}
+.audience-settings summary svg {color:var(--muted);flex:none}
+.audience-settings[open] summary svg:last-child {transform:rotate(180deg)}
+.audience-settings section {border-top:1px solid var(--line);margin-top:18px;padding-top:18px;gap:14px;color:var(--copy);font-size:14px}
+.audience-settings h3 {font-size:16px;font-weight:600;color:var(--ink)}
+.audience-settings .button {font-size:14px;min-height:38px}
+.audience-settings .toggle {display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding-block:0;border:none}
+.audience-settings .toggle small {grid-column:1/-1;color:var(--muted);font-weight:400;font-size:13px}
+.audience-settings .error {font-size:14px;font-weight:600}
+.studio-modal.traffic-dialog {width:min(430px,93vw)}
+.traffic-dialog .stack {gap:14px}
+.traffic-dialog .export-option {display:flex;align-items:center;gap:11px;cursor:pointer;min-height:28px}
+.traffic-dialog input[type=radio] {accent-color:var(--accent);width:18px;height:18px}
+@media(max-width:1280px){
+  .visit-totals>div {padding-inline:16px}
+  .visit-totals h3 {font-size:14px}
+  .visit-totals span {font-size:12px}
+  .audience-grid {grid-template-columns:minmax(0,1.24fr) minmax(355px,1fr)}
+  .audience .segmented button {padding-inline:9px}
+  .audience-range .segmented button {padding-inline:13px}
+}
+@media(max-width:880px){
+  .audience-grid {grid-template-columns:minmax(0,1fr)}
+  .visit-totals {grid-template-columns:repeat(3,1fr);row-gap:20px}
+  .visit-totals>div:nth-child(4) {border:0}
+  .audience-range .segmented button {padding-inline:11px}
+}
+@media(max-width:680px){
+  .traffic-top .actions {gap:4px}
+  .traffic-top .button {font-size:14px;min-height:38px;padding:8px 12px}
+  .traffic-top .icon-btn {width:34px;height:35px}
+  .audience-range>span {font-size:14px}
+  .audience-range small {font-size:13px}
+  .audience .segmented button {font-size:13px;padding:6px 9px}
+  .audience-range .segmented {width:100%}
+  .audience-range .segmented button {flex:1;padding-inline:6px}
+  .audience-range .segmented button:last-child {flex:0 1 45px}
+  .audience-range button span {display:none}
+  .visit-totals {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}
+  .visit-totals>div:nth-child(3) {border:0}
+  .visit-totals>div:nth-child(4) {border-left:1px solid var(--line)}
+  .visit-totals>div:last-child {display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:1/-1;border:0}
+  .visit-totals>div:last-child strong {order:3;font-size:18px;margin:0 0 0 auto}
+  .visit-totals strong {font-size:26px;margin:3px 0}
+  .audience .plot-box {min-height:175px;margin-bottom:0}
+  .audience .plot {right:16px}
+  .audience .grid-line span {transform:translate(calc(-100% - 10px),-50%)}
+  .trend-legend {gap:9px;font-size:13px}
+  .area-head,.area-list li {grid-template-columns:minmax(0,1fr) 65px 56px 47px;gap:5px}
+  .rank-head,.rank-list li {grid-template-columns:minmax(0,1fr) 57px 48px;gap:7px}
+  .area-list li,.rank-list li {font-size:13px}
+  .area-list li>span:first-child,.rank-list li>span:first-child {padding-inline:6px}
+  .heatmap {gap:3px;grid-template-columns:32px repeat(24,minmax(0,1fr))}
+  .heatmap button {min-height:22px;border-radius:2px}
+  .heatmap span,.heat-scale {font-size:12px}
+  .audience-settings summary {gap:7px;font-size:15px}
+  .audience-settings summary span {font-size:12px}
+}
+@media(max-width:413px){
+  .audience .segmented button {padding-inline:7px}
+  .audience-range .segmented button {padding-inline:3px}
+  .audience-grid h2 {font-size:17px}
+  .rank-panel .segmented,.rank-panel .segmented button {flex:1}
+  .visit-totals>div {padding-inline:11px}
+  .area-head,.area-list li {grid-template-columns:minmax(0,1fr) 61px 50px 43px;gap:2px}
+  .area-head button,.area-head span,.area-list li>span:last-child {font-size:12px}
+  .area-head button svg {width:12px}
+  .audience-settings summary span {max-width:73px;text-align:right;line-height:1.3}
+  .heatmap {gap:2px}
+}
+@media(max-width:359px){
+  .traffic-top .button svg {display:none}
+  .area-panel .segmented {flex:1}
+  .area-panel .segmented button {flex:1}
+  .area-list li,.rank-list li {font-size:12px}
+  .visit-totals>div:last-child span {display:none}
+}

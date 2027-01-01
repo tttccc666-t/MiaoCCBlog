@@ -111,6 +111,22 @@ final class Doctor
         if (in_array('site',$found,true) && in_array('admin',$found,true)) {
             $this->check((bool)$db->query('SELECT 1 FROM site JOIN admin ON site.id=admin.id WHERE site.id=1')->fetchColumn(),
                 '站点已初始化','请核对数据库，空站需执行 php bin/blog init');
+            $config = json_decode((string)$db->query('SELECT config FROM site WHERE id=1')->fetchColumn(),true);
+            if (!empty($config['analytics']) && !empty($config['audience'])) {
+                $key = dirname($file).'/visits.key';
+                if (is_file($key) || is_link($key)) {
+                    $this->check(!is_link($key) && is_readable($key) && filesize($key)===32,
+                        '访问去重密钥','请核对访问统计密钥与读取权限，避免更换原有密钥');
+                } elseif (in_array('daily_addresses',$found,true) && $db->query('SELECT 1 FROM daily_addresses LIMIT 1')->fetchColumn()) {
+                    $this->add('optional','未找到原访问去重密钥','如需延续跨日去重，请恢复 visits.key');
+                }
+                $geo = GeoDatabase::inspect(dirname($file));
+                if ($geo['version']) {
+                    $this->add('ok','本地属地库 DB-IP City Lite '.$geo['version']);
+                } else {
+                    $this->add('optional','本地属地库不可用','可在访问分析中手动更新，独立 IP 仍会统计');
+                }
+            }
         }
     }
 

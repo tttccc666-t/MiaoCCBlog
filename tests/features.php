@@ -221,7 +221,7 @@ try {
     $auth = new Auth($db,$site);
     $auth->start();
     $studio = new Studio($db,$site,$auth,$posts,new Discussion($db,$site));
-    foreach (['overview','lookup','entries','entry','entry-versions','entry-copies','entry-snapshot',
+    foreach (['overview','traffic','traffic-active','lookup','entries','entry','entry-versions','entry-copies','entry-snapshot',
         'images','image-usage','versions','snapshot','copies','recover'] as $endpoint) {
         rejects(fn()=>$studio->api($endpoint,'GET'),401);
     }

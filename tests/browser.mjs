@@ -20,6 +20,7 @@ import { checkDiscovery } from './discovery-browser.mjs'
 import { checkQuote } from './quote-browser.mjs'
 import { checkFiles } from './files-browser.mjs'
 import { checkEntries } from './entries-browser.mjs'
+import { checkTraffic } from './traffic-browser.mjs'
 import { checkGemini } from './gemini-browser.mjs'
 
 const cwd=fileURLToPath(new URL('..',import.meta.url))
@@ -217,6 +218,7 @@ try {
   await checkDiscovery({base,entry,page,browser,button,errors})
   await checkFiles({base,entry,page,button,fits})
   await checkEntries({base,entry,page,button,fits})
+  await checkTraffic({base,entry,page,button,fits})
   assert.deepEqual(errors,[])
   console.log('隔离浏览器测试通过。')
 } finally {

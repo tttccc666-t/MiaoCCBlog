@@ -288,7 +288,7 @@ final class Web
                 Http::json((new ReviewLinks($this->db))->read($data));
             }
             if ($path === '/api/view' && $this->site->config['analytics']) {
-                Http::json((new Overview($this->db))->view($data));
+                Http::json((new Overview($this->db))->view($data,$this->site->config['audience']));
             }
             if ($path === '/api/messages') {
                 Http::json($this->discussion->submit($data), 201);

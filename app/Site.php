@@ -20,6 +20,7 @@ final class Site
         'homeSeries' => true,
         'homeFiles' => true,
         'analytics' => false,
+        'audience' => false,
         'notice' => '',
         'noticeLink' => '',
         'noticeUntil' => null,
@@ -105,6 +106,7 @@ final class Site
             $config[$key] = (bool)($data[$key] ?? true);
         }
         $config['analytics'] = $data['analytics'] === true;
+        $config['audience'] = $data['audience'] === true;
         $config['noticeLink'] = $data['noticeLink'] === '' ? '' : Input::url($data['noticeLink']);
         $expiry = $data['noticeUntil'];
         if ($expiry !== null && (!is_int($expiry) || $expiry < 1 || $expiry > 253402271999)) {

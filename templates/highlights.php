@@ -1,5 +1,5 @@
 <?php use Miao\{Entries,Series}; ?>
-<aside class="home-highlights" aria-label="站内精选">
+<aside class="home-highlights" id="home-highlights" aria-label="站内精选" tabindex="-1">
     <?php foreach ($highlights['pages'] ?? [] as $spot): ?>
     <section class="spot-page">
         <h2><a href="<?= h(Entries::path($spot)) ?>"><?= glyph('panelstopleft') ?><span><?= h($spot['title']) ?></span><?= glyph('arrowright') ?></a></h2>

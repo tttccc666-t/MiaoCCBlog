@@ -50,6 +50,8 @@ final class Studio
                 'series-edit' => (new Series($this->db))->edit((int)Http::query('id')),
                 'series-posts' => (new Series($this->db))->candidates(Http::query('q'),Input::page(Http::query('page')),(int)Http::query('id')),
                 'overview' => (new Overview($this->db))->data((int)(Http::query('range', 2) ?: 14)),
+                'traffic' => (new Traffic($this->db))->report((int)(Http::query('range',2) ?: 14),Http::query('from',10),Http::query('to',10)),
+                'traffic-active' => (new Traffic($this->db))->active(time()),
                 'lookup' => $this->lookup(Http::query('q')),
                 'entries' => (new Entries($this->db))->listing(Http::query('kind'), Input::page(Http::query('page')),
                     true, Http::query('state')==='trash', Http::query('state'), Http::query('q',128)),
@@ -86,6 +88,8 @@ final class Studio
         return match ($endpoint) {
             'gemini-save' => (new GeminiConfig($this->db))->save($data),
             'diagnostics' => (new Doctor())->report(true),
+            'geo-update' => (new GeoDatabase($this->db))->update(),
+            'traffic-clear' => (new Audience($this->db))->clear($data),
             'review-create' => (new ReviewLinks($this->db))->create($data),
             'review-revoke' => (new ReviewLinks($this->db))->revoke($data),
             'publication-check' => (new PublicationCheck($this->db,$this->site))->inspect($data),

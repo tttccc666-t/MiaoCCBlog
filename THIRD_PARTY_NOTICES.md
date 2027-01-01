@@ -8,6 +8,10 @@ MiaoCCBlog 的原创代码和配套文档采用 [MIT 许可](LICENSE)。随程�
 - 主题插画来自 [MIKUPARA](https://www.mikupara.com/) 收录的作品，版权归各自画师所有。仓库仅含作品编号、来源和署名。见 [README 中的原作链接](README.md#设计音效与插画)。下载或使用前需自行确认相应授权。
 - 初音ミク © Crypton Future Media, INC. 角色相关使用条件见 [Piapro](https://piapro.net/)。本项目与角色权利方及各图标代表的品牌均无隶属关系。
 
+## 可选的本地属地数据
+
+[IP Geolocation by DB-IP](https://db-ip.com)。[IP to City Lite](https://db-ip.com/db/download/ip-to-city-lite) 采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。管理员可另行下载月度数据库，仓库和部署包不包含这份数据。博客仅提取国家或地区及一级行政区，部分名称转为中文，并按访问区间汇总。
+
 ## 代码依赖与字体
 
 第三方组件保留各自的许可。重新分发安装目录、构建产物或单独取用资源时，请一并保留相应许可要求的声明。
@@ -15,6 +19,7 @@ MiaoCCBlog 的原创代码和配套文档采用 [MIT 许可](LICENSE)。随程�
 | 组件 | 所用许可或来源 |
 | --- | --- |
 | Vue、qrcode.vue | MIT |
+| maxmind-db/reader | Apache-2.0，见 `vendor/maxmind-db/reader/LICENSE` |
 | Lucide Vue | ISC，部分源自 Feather 的图标另附 MIT 声明 |
 | Simple Icons | CC0-1.0，品牌标识另见各自的使用规范 |
 | highlight.js、diff | BSD-3-Clause |

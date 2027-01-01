@@ -20,6 +20,7 @@ import CommandMenu from './CommandMenu.vue'
 const SeriesManager=defineAsyncComponent(()=>import('./SeriesManager.vue'))
 const panels = {images: MediaManager, messages: Messages, settings: Settings, links: Links, account: Account,
   files:defineAsyncComponent(()=>import('./FileManager.vue')),
+  traffic:defineAsyncComponent(()=>import('./Traffic.vue')),
   gemini:defineAsyncComponent(()=>import('./GeminiSettings.vue'))}
 const ready = computed(() => state.authenticated && !state.mustChange)
 const route = ref(location.hash.slice(1) || 'overview')

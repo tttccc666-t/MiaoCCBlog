@@ -22,7 +22,7 @@ SOURCES = (
 )
 PRIVATE = re.compile(
     r"(^|/)(?:\.git|storage|node_modules|\.well-known)(?:/|$)|(^|/)(?:\.env(?:\..*)?|auth\.json|\.user\.ini)$"
-    r"|\.(?:pem|p12|key|credentials|sqlitedb|sqlite[0-9-]*\w*|bak|log|map)$", re.I
+    r"|\.(?:pem|p12|key|credentials|mmdb(?:\.gz)?|sqlitedb|sqlite[0-9-]*\w*|bak|log|map)$", re.I
 )
 
 

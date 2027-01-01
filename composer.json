@@ -12,6 +12,7 @@
         "ext-sodium": "*",
         "ext-xmlwriter": "*",
         "league/commonmark": "^2.7",
+        "maxmind-db/reader": "^1.13",
         "spomky-labs/otphp": "^11.3"
     },
     "suggest": {

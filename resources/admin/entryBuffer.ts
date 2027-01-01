@@ -20,13 +20,9 @@ export function useEntryBuffer(body:Ref<string>,editor:Ref<HTMLTextAreaElement|u
     const el=editor.value
     if (el) selection.value={start:el.selectionStart,end:el.selectionEnd}
   }
-  function setCaret(s:Selection) {
+  function measureCaret(s:Selection) {
     const el=editor.value
-    if (!el || el.hidden) return
-    el.focus({preventScroll:true})
-    el.setSelectionRange(s.start,s.end)
-    readSelection()
-    if (el.scrollHeight<=el.clientHeight || !el.clientWidth) return
+    if (!el?.clientWidth) return
     // Measure wrapped lines using the same typography as the actual textarea.
     const mirror=el.parentElement?.querySelector<HTMLDivElement>('.match-layer')?.cloneNode(false) as HTMLDivElement|undefined
     if (!mirror) return
@@ -40,7 +36,17 @@ export function useEntryBuffer(body:Ref<string>,editor:Ref<HTMLTextAreaElement|u
     const top=caret.offsetTop
     const height=caret.offsetHeight
     mirror.remove()
-    if (top<el.scrollTop+4 || top+height>el.scrollTop+el.clientHeight-8) el.scrollTop=top-el.clientHeight*.5
+    return {top:top-el.scrollTop,bottom:top+height-el.scrollTop}
+  }
+  function setCaret(s:Selection) {
+    const el=editor.value
+    if (!el || el.hidden) return
+    el.focus({preventScroll:true})
+    el.setSelectionRange(s.start,s.end)
+    readSelection()
+    if (el.scrollHeight<=el.clientHeight || !el.clientWidth) return
+    const box=measureCaret(s)
+    if (box && (box.top<4 || box.bottom>el.clientHeight-8)) el.scrollTop+=box.top-el.clientHeight*.5
   }
   function record(previous:Selection,after:Selection,type='') {
     if (previous.value===after.value) return
@@ -113,6 +119,6 @@ export function useEntryBuffer(body:Ref<string>,editor:Ref<HTMLTextAreaElement|u
     before=undefined
     nextTick(readSelection)
   })
-  return {current,apply,travel,draft,beforeInput,readSelection,selection,setCaret,
+  return {current,apply,travel,draft,beforeInput,readSelection,selection,setCaret,measureCaret,
     canUndo:computed(()=>!!undoStack.value.length),canRedo:computed(()=>!!redoStack.value.length)}
 }

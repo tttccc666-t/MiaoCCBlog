@@ -1,10 +1,11 @@
 import { ref } from 'vue'
-import { LayoutGrid, Send, PanelsTopLeft, Images, FileText, Link2, SlidersHorizontal, MessagesSquare, ShieldCheck, FolderSync,
+import { LayoutGrid, ChartNoAxesCombined, Send, PanelsTopLeft, Images, FileText, Link2, SlidersHorizontal, MessagesSquare, ShieldCheck, FolderSync,
   FilePenLine, SquarePen, PanelTop, Trash2, Files, Clock3, Bookmark, Moon, Sun, Volume2, Sparkles, LibraryBig, BookPlus } from '@lucide/vue'
 import { play } from '../feedback'
 
 export const sections = [
   {key:'overview', name:'站点总览', icon:LayoutGrid},
+  {key:'traffic', name:'访问分析', icon:ChartNoAxesCombined},
   {key:'posts', name:'文章管理', icon:FileText, group:'内容'},
   {key:'series', name:'专栏管理', icon:LibraryBig},
   {key:'moments', name:'说说管理', icon:Send},

@@ -12,6 +12,7 @@ export interface Settings {
   comments: boolean
   guestbook: boolean
   analytics: boolean
+  audience: boolean
   notice: string
   noticeLink: string
   noticeUntil: number | null
