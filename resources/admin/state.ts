@@ -10,6 +10,11 @@ export interface Settings {
   footer: string
   comments: boolean
   guestbook: boolean
+  analytics: boolean
+  notice: string
+  noticeLink: string
+  noticeUntil: number | null
+  accent: 'mint'|'sakura'|'violet'
   perPage: number
   logo: string
   banner: string
@@ -28,6 +33,7 @@ export interface AdminState {
   icons: Record<string,string>
   art: Record<string,string>
   categories: string[]
+  security: {enabledAt: number|null; remaining: number}
   pending: number
 }
 export interface Post {
@@ -111,3 +117,36 @@ export function dateText(seconds: number) {
   return new Date(seconds * 1000 + 8 * 3600000).toISOString().slice(0,16).replace('T', ' ')
 }
 export const articleUrl = (slug: string) => '/post/' + encodeURIComponent(slug)
+
+export interface Picture {
+  id: number
+  path: string
+  name: string
+  alt: string
+  width: number
+  height: number
+  x:number
+  y:number
+  bytes: number
+  created_at: number
+}
+export interface RestoredCopy {token:string;fingerprint:string}
+export interface WorkCopy { token:string; post_id:number|null; title:string; saved_at:number }
+export function humanSize(bytes:number) {
+  if (bytes < 1024) return bytes + ' B'
+  return bytes >= 1048576 ? (bytes/1048576).toFixed(1)+' MB' : Math.round(bytes/1024)+' KB'
+}
+export function localDate(value:string) {
+  if (!value) return null
+  const timestamp = Date.parse(value + '+08:00')
+  if (Number.isNaN(timestamp)) throw new Error('时间无效，请重新填写。')
+  return Math.trunc(timestamp/1000)
+}
+export function downloadText(name:string, data:string, type='text/plain') {
+  const file = new Blob([data], {type:type+';charset=utf-8'})
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(file)
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}

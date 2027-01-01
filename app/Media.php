@@ -18,7 +18,7 @@ final class Media
     public static function upload(Database $db): array
     {
         $file = $_FILES['image'] ?? null;
-        if (!$file || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])
+        if (!is_array($file) || !is_string($file['tmp_name'] ?? null) || ($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])
             || $file['size'] > 8 * 1024 * 1024) {
             throw new Problem('请选择不超过 8 MB 的图片。');
         }
@@ -43,7 +43,7 @@ final class Media
         if (!imagewebp($resized, $db->dir . $path, 87) || !filesize($db->dir . $path)) {
             throw new Problem('图片保存失败。', 500);
         }
-        return ['url' => $path, 'width' => $w, 'height' => $h];
+        return ['url' => $path] + (new Library($db))->register($path, $file['name'] ?? '图片', $w, $h);
     }
 
     public static function serve(Database $db, string $path): never

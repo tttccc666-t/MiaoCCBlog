@@ -1,21 +1,28 @@
 import { createApp } from 'vue'
 import Tools from './components/Tools.vue'
 import MessageForm from './components/MessageForm.vue'
-import ArticleTools from './components/ArticleTools.vue'
+import { request } from './http'
 import '@fontsource/orbitron/latin-900.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './styles/base.css'
 import './styles/site.css'
 import './styles/reader.css'
+import './styles/community.css'
 
 const controls = document.querySelector<HTMLElement>('#site-tools')
 if (controls) createApp(Tools, {nav: JSON.parse(controls.dataset.nav!), active: controls.dataset.active}).mount(controls)
 const form = document.querySelector<HTMLElement>('#message-form')
 if (form) createApp(MessageForm, {post: Number(form.dataset.post) || null}).mount(form)
 const actions = document.querySelector<HTMLElement>('#post-actions')
-if (actions) createApp(ArticleTools, {post: Number(actions.dataset.post)}).mount(actions)
-const details = document.querySelector<HTMLDetailsElement>('.more-links')
-if (details) {
+if (actions) import('./components/ArticleTools.vue').then(({default:ArticleTools}) => {
+  createApp(ArticleTools, {post:Number(actions.dataset.post), slug:actions.dataset.slug, category:actions.dataset.category}).mount(actions)
+})
+if (document.getElementById('bookshelf')) import('./components/Bookshelf.vue').then(({default:Bookshelf}) => createApp(Bookshelf).mount('#bookshelf'))
+const images = Array.from(document.querySelectorAll<HTMLImageElement>('.prose img, .article-cover')).filter(item=>!item.closest('a'))
+if (images.length) import('./components/Lightbox.vue').then(({default:Lightbox}) => {
+  createApp(Lightbox, {images}).mount(document.body.appendChild(document.createElement('div')))
+})
+document.querySelectorAll<HTMLDetailsElement>('.more-links,.extra-pages').forEach(details => {
   document.addEventListener('click', (event) => {
     if (!details.contains(event.target as Node)) details.open = false
   })
@@ -25,7 +32,7 @@ if (details) {
       details.querySelector('summary')?.focus()
     }
   })
-}
+})
 document.querySelectorAll<HTMLElement>('.prose pre').forEach(pre => {
   const code = pre.querySelector('code')
   if (!code) return
@@ -50,4 +57,55 @@ document.querySelectorAll<HTMLElement>('.prose pre').forEach(pre => {
 })
 if (document.querySelector('.prose pre code[class*=language-]')) {
   import('./syntax').then(({highlight}) => highlight())
+}
+
+const note = document.querySelector<HTMLElement>('.home-notice')
+if (note) {
+  try { note.hidden = localStorage.getItem('miaocc-notice') === note.dataset.note } catch { /* visible */ }
+  const close = note.querySelector('button')!
+  close.hidden = false
+  close.addEventListener('click', () => {
+    note.hidden = true
+    try { localStorage.setItem('miaocc-notice',note.dataset.note!) } catch { /* one visit only */ }
+  })
+}
+
+async function copyUrl(url: string, label: HTMLElement) {
+  try {
+    await navigator.clipboard.writeText(url)
+    const text = label.dataset.before || label.textContent
+    label.dataset.before = text || ''
+    label.textContent = '已复制'
+    setTimeout(() => { label.textContent = text }, 2000)
+  } catch { window.prompt('复制链接', url) }
+}
+
+document.querySelectorAll<HTMLButtonElement>('.copy-feed').forEach(button => {
+  button.hidden = false
+  button.addEventListener('click',() => copyUrl(new URL(button.dataset.feed!,location.origin).href, button.querySelector('span')!))
+})
+document.querySelectorAll<HTMLElement>('#article-body :is(h1,h2,h3,h4)[id]').forEach(heading => {
+  const copy = document.createElement('button')
+  copy.type = 'button'
+  copy.setAttribute('aria-label','复制章节链接 · ' + heading.textContent)
+  copy.className = 'copy-anchor'
+  copy.textContent = '#'
+  copy.title = '复制本节链接'
+  copy.addEventListener('click', () => copyUrl(location.origin + location.pathname + '#' + encodeURIComponent(heading.id),copy))
+  heading.append(copy)
+})
+// Count a visible page once, without sending search strings or creating reader identifiers.
+const { section, target } = document.body.dataset
+if (section && navigator.doNotTrack !== '1' && !(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl) {
+  let timer: ReturnType<typeof setTimeout>
+  const schedule = () => {
+    clearTimeout(timer)
+    if (document.visibilityState !== 'visible') return
+    timer = setTimeout(() => {
+      document.removeEventListener('visibilitychange',schedule)
+      request('/api/view',{section,target:Number(target)}).catch(()=>{})
+    },2000)
+  }
+  document.addEventListener('visibilitychange',schedule)
+  schedule()
 }

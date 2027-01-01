@@ -72,3 +72,87 @@ CREATE TABLE IF NOT EXISTS limits (
     expires_at INTEGER NOT NULL,
     hits INTEGER NOT NULL
 );
+
+-- Additive migrations, safe for an installation with existing posts and sessions.
+CREATE TABLE IF NOT EXISTS post_aliases (
+    slug TEXT PRIMARY KEY COLLATE NOCASE,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS aliases_by_post ON post_aliases(post_id);
+
+CREATE TABLE IF NOT EXISTS post_versions (
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    saved_at INTEGER NOT NULL,
+    snapshot TEXT NOT NULL,
+    PRIMARY KEY(post_id,revision)
+);
+
+CREATE TABLE IF NOT EXISTS work_copies (
+    token TEXT PRIMARY KEY,
+    post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    saved_at INTEGER NOT NULL,
+    snapshot TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS copies_by_post ON work_copies(post_id,saved_at DESC);
+
+CREATE TABLE IF NOT EXISTS images (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    path TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    alt TEXT NOT NULL DEFAULT '',
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    bytes INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK(kind IN ('moment','page')),
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL COLLATE NOCASE,
+    body TEXT NOT NULL,
+    cards TEXT NOT NULL DEFAULT '[]',
+    cover TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0,
+    published_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER,
+    revision INTEGER NOT NULL DEFAULT 1,
+    UNIQUE(kind,slug)
+);
+CREATE INDEX IF NOT EXISTS entries_active ON entries(kind,deleted_at,published_at DESC);
+CREATE VIEW IF NOT EXISTS public_entries AS
+    SELECT * FROM entries WHERE deleted_at IS NULL AND published_at <= CAST(strftime('%s','now') AS INTEGER);
+
+CREATE TABLE IF NOT EXISTS daily_views (
+    day TEXT NOT NULL,
+    section TEXT NOT NULL,
+    target INTEGER NOT NULL DEFAULT 0,
+    views INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY(day,section,target)
+);
+
+CREATE TABLE IF NOT EXISTS second_factor (
+    admin_id INTEGER PRIMARY KEY REFERENCES admin(id) ON DELETE CASCADE,
+    secret TEXT NOT NULL,
+    last_step INTEGER NOT NULL,
+    enabled_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS backup_codes (
+    code_hash TEXT PRIMARY KEY,
+    admin_id INTEGER NOT NULL REFERENCES second_factor(admin_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS image_focus (
+    image_id INTEGER PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
+    x INTEGER NOT NULL CHECK(x BETWEEN 0 AND 100),
+    y INTEGER NOT NULL CHECK(y BETWEEN 0 AND 100)
+);
+CREATE VIEW IF NOT EXISTS image_info AS
+    SELECT i.*,COALESCE(f.x,50) AS x,COALESCE(f.y,CASE WHEN i.height>i.width THEN 21 ELSE 50 END) AS y
+    FROM images i LEFT JOIN image_focus f ON f.image_id=i.id;

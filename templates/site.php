@@ -6,7 +6,7 @@ $night = $config['nightBanner'] ?: Art::path('night');
 $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline']) > 42 || mb_strwidth($config['author']) > 10;
 ?>
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-accent="<?= h($config['accent']) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -25,6 +25,8 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <meta property="og:image" content="<?= h($site->base . $picture) ?>">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="alternate" type="application/rss+xml" title="<?= h($config['name']) ?> RSS" href="/feed.xml">
+    <link rel="alternate" type="application/atom+xml" title="<?= h($config['name']) ?> Atom" href="/atom.xml">
+    <link rel="alternate" type="application/feed+json" title="<?= h($config['name']) ?> JSON Feed" href="/feed.json">
     <link rel="icon" href="<?= h($logo) ?>">
     <?php if ($article): ?>
         <script type="application/ld+json"><?= Input::json([
@@ -38,12 +40,13 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <?php endif ?>
     <?php assets('theme'); assets('site') ?>
 </head>
-<body class="<?= $home ? 'home' : 'inner' ?>">
+<body class="<?= $home ? 'home' : 'inner' ?>"<?php if ($config['analytics'] && !in_array($view,['missing','library'],true)): ?>
+ data-section="<?= h($section) ?>" data-target="<?= $article['id'] ?? $entry['id'] ?? 0 ?>"<?php endif ?>>
 <a href="#main" class="skip">跳至正文</a>
 <header class="sky <?= $home ? ($longProfile ? 'hero expanded' : 'hero') : 'mast' ?>">
     <?php if ($home): ?>
         <div class="hero-visual <?= $config['banner'] ? 'custom-day' : '' ?> <?= $config['nightBanner'] ? 'custom-night' : '' ?>"
-             style="--day:url('<?= h($banner) ?>');--night:url('<?= h($night) ?>')" role="img" aria-label="<?= $config['banner'] ? '首页插画' : '猫耳初音未来' ?>"></div>
+             style="--day:url('<?= h($banner) ?>');--night:url('<?= h($night) ?>');--day-pos:<?= h($frames[$banner]['position'] ?? 'center') ?>;--night-pos:<?= h($frames[$night]['position'] ?? 'center') ?>" role="img" aria-label="<?= $config['banner'] ? '首页插画' : '猫耳初音未来' ?>"></div>
         <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <?php endif ?>
     <div class="top wrap">
@@ -55,8 +58,18 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
             <?php foreach ($navItems as $href => $name): ?>
                 <a href="<?= h($href) ?>" <?= $nav === $href ? 'aria-current="page"' : '' ?>><?= h($name) ?></a>
             <?php endforeach ?>
+            <?php if ($more): ?>
+                <details class="extra-pages">
+                    <summary <?= isset($more[$nav]) ? 'class="active"' : '' ?>>更多 <?= glyph('chevrondown') ?></summary>
+                    <div>
+                        <?php foreach ($more as $href=>$name): ?>
+                            <a href="<?= h($href) ?>" <?= $nav===$href ? 'aria-current="page"' : '' ?>><?= h($name) ?></a>
+                        <?php endforeach ?>
+                    </div>
+                </details>
+            <?php endif ?>
         </nav>
-        <div id="site-tools" data-nav="<?= h(Input::json($navItems)) ?>" data-active="<?= h($nav) ?>">
+        <div id="site-tools" data-nav="<?= h(Input::json($navItems + $more + ['/library'=>'我的书架','/subscribe'=>'订阅博客'])) ?>" data-active="<?= h($nav) ?>">
             <a class="nav-tool" href="/search" aria-label="搜索文章"><?= glyph('search') ?></a>
         </div>
     </div>
@@ -89,7 +102,8 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
         <svg viewBox="0 0 13 11" aria-hidden="true"><path fill="#fe5085" d="M2 0H5V1H8V0H11V1H12V2H13V5H12V6H11V7H10V8H9V9H8V10H7V11H6V10H5V9H4V8H3V7H2V6H1V5H0V2H1V1H2Z"/><path fill="#ffacc5" d="M2 2H4V3H3V4H2Z"/></svg>
     </a>
     <?php if ($config['footer']): ?><span><?= h($config['footer']) ?></span><?php endif ?>
-    <?php if (!$home): ?><a href="/feed.xml">RSS</a><?php endif ?>
+    <a href="/subscribe">订阅</a>
+    <?php if ($config['analytics']): ?><a href="/about#privacy">访问统计</a><?php endif ?>
 </footer>
 </body>
 </html>

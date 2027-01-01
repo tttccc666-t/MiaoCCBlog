@@ -99,8 +99,62 @@ final class Auth
             || $this->account['username'] !== ($data['username'] ?? '')) {
             throw new Problem('用户名或密码错误。', 401);
         }
+        $factor = new SecondFactor($this->db);
+        if ($factor->status()['enabledAt']) {
+            $code = Input::text($data['code'] ?? '', 50, '验证码');
+            if ($code === '') {
+                return ['needsCode'=>true];
+            }
+            $factor->check($code);
+        }
         $this->db->clearLimit('signin');
         return $this->renew();
+    }
+
+    private function confirmPassword(mixed $password): void
+    {
+        if (!is_string($password) || strlen($password)>256 || !password_verify($password,$this->account['password'])) {
+            throw new Problem('当前密码不正确。');
+        }
+    }
+
+    public function security(array $data): array
+    {
+        $this->authorize();
+        $this->db->limit('security', 8, 600);
+        $action = $data['action'] ?? '';
+        $factor = new SecondFactor($this->db);
+        if ($action !== 'enable') {
+            $this->confirmPassword($data['current'] ?? null);
+        }
+        if ($action === 'begin') {
+            $enrollment = $factor->begin($this->account['username']);
+            $this->db->clearLimit('security');
+            return $enrollment;
+        }
+        $code = Input::text($data['code'] ?? '',50,'验证码');
+        $codes = $this->db->write(function () use ($action,$factor,$code) {
+            if (!$this->db->run('UPDATE admin SET version=version+1 WHERE id=1 AND version=?',
+                [$this->account['version']])->rowCount()) {
+                throw new Problem('账户已更新，请重新登录。',409);
+            }
+            if ($action === 'enable') {
+                return $factor->enable($code);
+            }
+            if ($action === 'disable' || $action === 'codes') {
+                $factor->check($code);
+                if ($action === 'codes') {
+                    return $factor->newCodes();
+                }
+                $this->db->run('DELETE FROM second_factor');
+            } elseif ($action !== 'revoke') {
+                throw new Problem('操作无效。');
+            }
+            return [];
+        });
+        $this->account = $this->db->row('SELECT * FROM admin WHERE id=1');
+        $this->db->clearLimit('security');
+        return $this->renew() + ['codes'=>$codes, 'security'=>$factor->status()];
     }
 
     public function change(array $data): array
@@ -108,15 +162,17 @@ final class Auth
         $this->authorize(true);
         $this->db->limit('change', 8, 600);
         $current = $data['current'] ?? '';
-        if (!is_string($current) || strlen($current) > 256 || !password_verify($current, $this->account['password'])) {
-            throw new Problem('当前密码不正确。');
-        }
+        $this->confirmPassword($current);
         $username = Input::text($data['username'] ?? '', 40, '用户名', true);
         $password = $data['password'] ?? '';
         if (!is_string($password) || hash_equals($current, $password)) {
             throw new Problem('新密码必须与当前密码不同。');
         }
         $hash = self::password($password);
+        $factor = new SecondFactor($this->db);
+        if (!$this->account['must_change'] && $factor->status()['enabledAt']) {
+            $factor->check(Input::text($data['code'] ?? '',50,'验证码'));
+        }
         $changed = $this->db->run('UPDATE admin SET username=?, password=?, must_change=0, version=version+1
             WHERE id=1 AND version=?', [$username, $hash, $this->account['version']]);
         if (!$changed->rowCount()) {

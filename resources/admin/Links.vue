@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
-import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Plus, Trash2, Upload, Images } from '@lucide/vue'
 import { state, api, notify, report, upload, useChanges, type ProfileLink } from './state'
 
+import MediaPicker from './MediaPicker.vue'
+const selected = ref<ProfileLink>()
 let sequence = 0
 const row = (item:ProfileLink) => ({...item, id:++sequence})
 const links = ref(state.links.map(row))
@@ -69,6 +71,7 @@ async function save() {
             <div class="link-buttons">
               <input type="file" hidden accept="image/png,image/jpeg,image/webp" @change="icon(item,$event)" :id="'custom-'+item.id">
               <button type="button" class="icon-btn" title="上传自定义图标" @click="pickIcon(item.id)"><Upload/></button>
+              <button type="button" class="icon-btn" title="从图片库选择图标" @click="selected=item"><Images/></button>
               <button type="button" class="icon-btn" title="上移" :disabled="index===0" @click="move(index,-1)"><ArrowUp/></button>
               <button type="button" class="icon-btn" title="下移" :disabled="index===links.length-1" @click="move(index,1)"><ArrowDown/></button>
               <button type="button" class="icon-btn error" title="移除链接" @click="links.splice(index,1)"><Trash2/></button>
@@ -78,4 +81,5 @@ async function save() {
       </div>
     </fieldset>
   </form>
+  <MediaPicker v-if="selected" @choose="selected && (selected.icon=$event.path)" @close="selected=undefined"/>
 </template>

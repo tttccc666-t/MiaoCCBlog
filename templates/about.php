@@ -19,3 +19,10 @@
     </dl>
     <p>初音ミク © Crypton Future Media, INC. <a href="https://piapro.net/" target="_blank" rel="noopener noreferrer">piapro.net</a></p>
 </section>
+<section id="privacy" class="credits">
+    <h2>阅读与隐私</h2>
+    <p>主题、书架、阅读进度和字号偏好保存在当前浏览器。你可以在<a href="/library">我的书架</a>关闭阅读记录或删除数据。给文章点赞时，浏览器会保存一个用于识别点赞状态的随机标识。留言通过审核后会公开，请勿填写私人信息。</p>
+    <?php if ($config['analytics']): ?>
+        <p>本站按日期、页面和内容编号汇总浏览次数，不记录搜索词。访问统计不设置跟踪 Cookie。浏览器启用“请勿跟踪”后不会发送浏览计数。</p>
+    <?php endif ?>
+</section>

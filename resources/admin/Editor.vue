@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, ImagePlus, Quote, List, ListOrdered, X, ExternalLink, LoaderCircle } from '@lucide/vue'
-import { state, api, upload, notify, report, useChanges, dateText, articleUrl, type Post } from './state'
+import { History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, ImagePlus, Quote, List, ListOrdered, X, ExternalLink, LoaderCircle } from '@lucide/vue'
+import { state, api, upload, notify, report, useChanges, dateText, articleUrl, downloadText, type Picture, type Post, type RestoredCopy } from './state'
 import { errorMessage } from '../http'
 import ImageField from './ImageField.vue'
 
-const props = defineProps<{id?:number}>()
-const emit = defineEmits<{created:[id:number]}>()
+import MediaPicker from './MediaPicker.vue'
+import HistoryDialog from './HistoryDialog.vue'
+import { useAutosave } from './versions'
+
+const props = defineProps<{id?:number;recover?:string}>()
+const emit = defineEmits<{created:[id:number];recovered:[]}>()
+const restoredCopy = ref<RestoredCopy>()
 const empty = ():Post => ({
   title:'',body:'',summary:'',category:'',slug:'',cover:'',tags:[],
   pinned:false,comments_enabled:true,status:'draft',published_at:null,
@@ -17,6 +22,10 @@ const when = ref('')
 const text = ref<HTMLTextAreaElement>()
 const title = ref<HTMLInputElement>()
 const picker = ref<HTMLInputElement>()
+const markdown = ref<HTMLInputElement>()
+const choose = ref(false)
+const focused = ref(false)
+const historyOpen = ref(false)
 const loading = ref(true)
 const saving = ref(false)
 const uploading = ref(0)
@@ -52,7 +61,57 @@ const buttons = [
   { icon:List, label:'无序列表', prefix:'- ', line:true },
   { icon:ListOrdered, label:'有序列表', prefix:'1. ', line:true },
 ]
+const autosave = useAutosave(()=>({
+  ...post.value,
+  tags:[...new Set([...post.value.tags,...tag.value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean)])],
+  published_at:Number.isFinite(publishAt.value) ? publishAt.value : null,
+}),historyKey,modified,()=>saving.value||loading.value||!!loadError.value)
+const {hint,failed} = autosave
+function restore(data:Partial<Post>, copy?:RestoredCopy) {
+  restoredCopy.value = copy
+  const current=post.value
+  post.value = {...current,...data,id:current.id,revision:current.revision,status:current.status,
+    updated_at:current.updated_at,published_at:current.published_at,slug:copy ? data.slug??current.slug : current.slug}
+  when.value = formatTime(copy ? data.published_at||null : current.published_at)
+  tag.value=''
+  preview.value=false
+  notify('已载入编辑器，检查后手动保存。')
+}
+function selectImage(image: Picture) {
+  const label = (image.alt || image.name).replace(/([\\[\]])/g,'\\$1').replace(/\n/g,' ')
+  insert('![',']('+image.path+')',label,true)
+}
+async function importFile() {
+  const file = markdown.value?.files?.[0]
+  if (!file) return
+  markdown.value!.value=''
+  if (file.size>650000) {notify('Markdown 文件太大。',true);return}
+  if (post.value.body && !confirm('导入将覆盖编辑器中的当前正文。确定继续吗？')) return
+  working(true)
+  try {
+    const source = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()).replace(/\r\n?/g,'\n')
+    if (Array.from(source).length>150000 || source.includes('\0')) {
+      notify('仅支持不超过 15 万字符的纯文本文件。',true)
+      return
+    }
+    post.value.body=source
+    if (!post.value.title.trim()) post.value.title=(source.match(/^# (.+)$/m)?.[1]||file.name.replace(/\.[^.]+$/,'')).slice(0,150)
+    preview.value=false
+    notify('已导入正文，请检查后再保存。')
+  } catch { notify('无法读取文件，请使用 UTF-8 编码的 Markdown。',true) }
+  finally { working(false) }
+}
+function exportFile() {
+  const name=(post.value.title || '未命名文章').replace(/[\\/:*?"<>|]/g,'_').slice(0,90)
+  downloadText(name+'.md',post.value.body,'text/markdown')
+}
+function closeHistory() {
+  historyOpen.value=false
+  if (props.recover) emit('recovered')
+}
 function update(item:Post) {
+  autosave.reset()
+  restoredCopy.value=undefined
   post.value = item
   savedSlug.value = item.slug
   when.value = formatTime(item.published_at)
@@ -62,9 +121,10 @@ function update(item:Post) {
 async function load() {
   loading.value = true
   loadError.value = ''
-  preview.value = false
+  mode('edit')
   try {
     update(props.id ? await api<Post>('post?id='+props.id) : empty())
+    if (props.recover) historyOpen.value=true
   } catch (e) { loadError.value = errorMessage(e) }
   finally { loading.value = false }
 }
@@ -83,6 +143,11 @@ function tagKey(event:KeyboardEvent) {
   }
 }
 function shortcut(event:KeyboardEvent) {
+  if (document.querySelector('dialog[open]')) return
+  if (event.key==='Escape') {
+    if (focused.value) focused.value=false
+    else if (split.value || preview.value) mode('edit')
+  }
   if ((!event.ctrlKey && !event.metaKey) || event.isComposing) return
   if (event.key.toLowerCase()==='s') {
     event.preventDefault()
@@ -130,21 +195,61 @@ function paste(event:ClipboardEvent) {
     inline(file)
   }
 }
+const wide = matchMedia('(min-width: 960px)')
+const split = ref(false)
+const renderedBody = ref<HTMLDivElement>()
+let previewTimer: ReturnType<typeof setTimeout>
+let renderRequest: AbortController | undefined
+
+function toSettings() { document.getElementById('publish-options')?.scrollIntoView({block:'start'}) }
+function syncPosition() {
+  if (!split.value || !text.value || !renderedBody.value) return
+  const source=text.value, target=renderedBody.value
+  const fraction=source.scrollTop / Math.max(1,source.scrollHeight-source.clientHeight)
+  target.scrollTop=fraction * (target.scrollHeight-target.clientHeight)
+}
+function cancelPreview() {
+  clearTimeout(previewTimer)
+  renderRequest?.abort()
+  rendering.value = false
+}
+function mode(next:'edit'|'preview'|'split') {
+  cancelPreview()
+  preview.value = next==='preview'
+  split.value = next==='split' && wide.matches
+  if (preview.value || split.value) void showPreview()
+}
+function resize() {
+  if (split.value && !wide.matches) mode('edit')
+}
 async function showPreview() {
-  if (rendering.value || preview.value) return
+  const controller = new AbortController()
+  renderRequest = controller
   rendering.value = true
   try {
-    const data = await api<{html:string}>('preview',{body:post.value.body})
+    const data = await api<{html:string}>('preview',{body:post.value.body},controller.signal)
+    if (controller.signal.aborted) return
     html.value = data.html
-    preview.value = true
     await nextTick()
-    if (document.querySelector('.editor .prose pre code[class*=language-]')) {
+    if (renderedBody.value?.querySelector('.prose pre code[class*=language-]')) {
       const { highlight } = await import('../syntax')
-      highlight()
+      if (!controller.signal.aborted) highlight()
     }
-  } catch (e) { report(e) }
-  finally { rendering.value = false }
+    syncPosition()
+  } catch (e) {
+    if (!controller.signal.aborted) {
+      if (!split.value) preview.value=false
+      report(e)
+    }
+  } finally {
+    if (renderRequest===controller) rendering.value=false
+  }
 }
+watch(()=>post.value.body,()=>{
+  if (!preview.value && !split.value) return
+  cancelPreview()
+  previewTimer=setTimeout(showPreview,450)
+})
 async function save(status:Post['status']) {
   if (busy.value) return
   if (!post.value.title.trim()) {
@@ -168,20 +273,29 @@ async function save(status:Post['status']) {
   addTag()
   saving.value = true
   try {
-    const item = await api<Post>('save',{...post.value,status,published_at:publishAt.value})
+    const copyToken = await autosave.beforeSave()
+    const item = await api<Post>('save',{...post.value,status,published_at:publishAt.value,copyToken,restoredCopy:restoredCopy.value})
     update(item)
     if (!props.id) emit('created',item.id!)
     if (!state.categories.includes(item.category)) state.categories.push(item.category)
     notify(status==='draft' ? '草稿已保存' : scheduled.value ? '已安排在 '+dateText(item.published_at!)+' 发布' : '文章已发布')
   } catch (e) { report(e) }
-  finally { saving.value = false }
+  finally {
+    saving.value = false
+    if (modified.value) autosave.schedule()
+  }
 }
 watch(() => props.id,id => { if (id!==post.value.id) load() })
 onMounted(() => {
   window.addEventListener('keydown',shortcut)
+  wide.addEventListener('change',resize)
   load()
 })
-onBeforeUnmount(() => window.removeEventListener('keydown',shortcut))
+onBeforeUnmount(() => {
+  cancelPreview()
+  wide.removeEventListener('change',resize)
+  window.removeEventListener('keydown',shortcut)
+})
 </script>
 
 <template>
@@ -195,7 +309,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown',shortcut))
   </header>
   <div v-if="loading" class="no-items"><LoaderCircle class="spin"/>加载中…</div>
   <div v-else-if="loadError" class="no-items"><p>{{ loadError }}</p><button class="button ghost" @click="load">重新加载</button></div>
-  <fieldset v-else class="desk-body editor-grid" :disabled="saving">
+  <fieldset v-else class="desk-body editor-grid" :class="{'writer-focus':focused,'split-write':split}" :disabled="saving">
     <div class="panel editor">
       <input class="title-input" ref="title" v-model="post.title" placeholder="文章标题" maxlength="150" aria-label="文章标题">
       <div class="tool-row">
@@ -205,24 +319,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown',shortcut))
           </button>
           <input hidden ref="picker" type="file" accept="image/jpeg,image/webp,image/png" aria-label="插入正文图片" @change="inline(picker?.files?.[0])">
           <button class="icon-btn" title="上传图片" :disabled="preview||busy" @click="picker?.click()"><ImagePlus/></button>
+          <button class="icon-btn" title="从图片库插入" :disabled="preview||busy" @click="choose=true"><Images/></button>
+          <button class="icon-btn" :title="focused?'退出专注写作':'专注写作'" @click="focused=!focused"><Minimize2 v-if="focused"/><Maximize2 v-else/></button>
         </div>
         <div class="segmented">
-          <button :aria-pressed="!preview" @click="preview=false">编辑</button>
-          <button :aria-pressed="preview" :disabled="rendering||busy" @click="showPreview">{{ rendering?'加载中':'预览' }}</button>
+          <button :aria-pressed="!preview&&!split" @click="mode('edit')">编辑</button>
+          <button class="split-button" :aria-pressed="split" @click="mode('split')">分栏</button>
+          <button :aria-pressed="preview" :disabled="busy" @click="mode('preview')">{{ rendering&&preview?'加载中':'预览' }}</button>
         </div>
       </div>
-      <textarea ref="text" v-show="!preview" class="draft-body" v-model="post.body" maxlength="150000" aria-label="文章正文" :readonly="!!uploading||rendering"
+      <div class="writing-surface">
+      <textarea ref="text" @scroll="syncPosition" v-show="!preview" class="draft-body" v-model="post.body" maxlength="150000" aria-label="文章正文" :readonly="!!uploading"
         placeholder="开始写作，支持 Markdown、粘贴或拖入图片…" @paste="paste" @drop.prevent="inline($event.dataTransfer?.files[0])"></textarea>
-      <div v-if="preview" class="preview-copy">
+      <div v-if="preview||split" ref="renderedBody" class="preview-copy" :aria-busy="rendering" tabindex="0" role="region" aria-label="正文预览">
         <div v-if="html" class="prose" v-html="html"></div>
-        <p v-else class="muted">还没有正文</p>
+        <p v-else class="muted">{{ rendering?'正在渲染…':'还没有正文' }}</p>
+      </div>
       </div>
       <div class="editor-foot between">
         <span>{{ count.toLocaleString('zh-CN') }} 字</span>
-        <span>{{ uploading?'正在上传图片…':saving?'保存中…':modified?'尚未保存':post.updated_at?'已保存于 '+ dateText(post.updated_at):'Markdown' }}</span>
+        <button v-if="split&&!focused" class="subtle" @click="toSettings">发布选项</button>
+        <button class="subtle" :disabled="busy" @click="historyOpen=true"><History/> 暂存与历史</button>
+        <button class="error" v-if="failed" @click="autosave.sync">{{ hint }} · 重试</button>
+        <span v-else>{{ uploading?'正在上传图片…':saving?'保存中…':modified?(hint||'尚未保存'):post.updated_at?'已保存于 '+ dateText(post.updated_at):'Markdown' }}</span>
       </div>
     </div>
-    <aside aria-label="发布选项" class="panel stack post-settings">
+    <aside id="publish-options" aria-label="发布选项" class="panel stack post-settings">
       <ImageField label="文章封面" v-model="post.cover" :disabled="busy" @working="working"/>
       <label class="field">分类<input v-model="post.category" list="categories" maxlength="32" placeholder="未分类"></label>
       <datalist id="categories"><option v-for="category in state.categories" :key="category">{{ category }}</option></datalist>
@@ -240,7 +362,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown',shortcut))
       </label>
       <label class="toggle">置顶文章<input type="checkbox" role="switch" v-model="post.pinned"></label>
       <label class="toggle">允许评论<input type="checkbox" role="switch" v-model="post.comments_enabled"></label>
+      <input type="file" hidden ref="markdown" accept=".md,.markdown,.txt,text/markdown,text/plain" aria-label="导入 Markdown" @change="importFile">
+      <div class="file-actions">
+        <button class="subtle" :disabled="busy" @click="markdown?.click()"><FileUp/> 导入 .md</button>
+        <button class="subtle" :disabled="busy" @click="exportFile"><Download/> 导出 .md</button>
+      </div>
       <small v-if="!state.config.comments" class="muted">站点评论总开关已关闭。</small>
     </aside>
   </fieldset>
+  <MediaPicker v-if="choose" @choose="selectImage" @close="choose=false"/>
+  <HistoryDialog v-if="historyOpen && !loading" :active="autosave.token()" :post="post" :initial="recover" :modified="modified" @close="closeHistory" @restore="restore"/>
 </template>

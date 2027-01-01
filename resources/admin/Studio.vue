@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { FileText, Link2, Settings2, MessagesSquare, ShieldCheck, ExternalLink, LogOut, X, CheckCircle, AlertCircle, Menu } from '@lucide/vue'
+import { LayoutDashboard, Send, PanelsTopLeft, Images, FileText, Link2, Settings2, MessagesSquare, ShieldCheck, ExternalLink, LogOut, X, CheckCircle, AlertCircle, Menu } from '@lucide/vue'
 import { state, api, notice, canLeave, report, expired, refresh, entry } from './state'
 import Gate from './Gate.vue'
 import Account from './Account.vue'
@@ -10,21 +10,29 @@ import Settings from './Settings.vue'
 import Links from './Links.vue'
 import Messages from './Messages.vue'
 
+import Dashboard from './Dashboard.vue'
+import EntryManager from './EntryManager.vue'
+import MediaManager from './MediaManager.vue'
+
 const tabs = [
+  {key:'overview', name:'站点总览', icon: LayoutDashboard, panel: Dashboard},
   {key:'posts', name:'文章管理', icon: FileText, panel: ManagePosts},
+  {key:'moments', name:'说说管理', icon: Send, panel: EntryManager, kind:'moment' as const},
+  {key:'pages', name:'独立页面', icon: PanelsTopLeft, panel: EntryManager, kind:'page' as const},
+  {key:'images', name:'图片库', icon: Images, panel: MediaManager},
   {key:'messages', name:'评论与留言', icon: MessagesSquare, panel: Messages},
   {key:'settings', name:'站点设置', icon: Settings2, panel: Settings},
   {key:'links', name:'个人链接', icon: Link2, panel: Links},
   {key:'account', name:'账户安全', icon: ShieldCheck, panel: Account},
 ]
 const drawer = ref(false)
-const route = ref(location.hash.slice(1) || 'posts')
-const editor = computed(() => route.value === 'new' || /^edit\/\d+$/.test(route.value))
-const current = computed(() => tabs.find(tab => route.value === tab.key) || tabs[0])
+const route = ref(location.hash.slice(1) || 'overview')
+const editor = computed(() => route.value.match(/^(new|edit\/(\d+))(?:\/recover\/([a-f0-9]{32}))?$/))
+const current = computed(() => tabs.find(tab => (editor.value?'posts':route.value) === tab.key) || tabs[0])
 const ready = computed(() => state.authenticated && !state.mustChange)
 function navigate() {
   drawer.value = false
-  const next = location.hash.slice(1) || 'posts'
+  const next = location.hash.slice(1) || 'overview'
   if (next === route.value) return
   if (!canLeave()) {
     history.replaceState(null, '', '#' + route.value)
@@ -32,6 +40,11 @@ function navigate() {
   }
   route.value = next
   window.scrollTo(0,0)
+}
+function recovered() {
+  if (!editor.value) return
+  route.value = editor.value[1]
+  history.replaceState(null, '', '#' + route.value)
 }
 function created(id:number) {
   route.value = 'edit/' + id
@@ -67,7 +80,7 @@ onUnmounted(() => {
     </div>
     <button v-if="drawer" class="veil" aria-label="关闭菜单" @click="drawer = false"></button>
     <aside aria-label="管理侧栏" class="sidebar" :class="{open:drawer}">
-      <a class="studio-logo" href="#posts" @click="drawer = false">
+      <a class="studio-logo" href="#overview" @click="drawer = false">
         <img :src="state.logo" alt="" width="54">
         <span>{{ state.siteName }}<small>by {{ state.config.author }}</small></span>
       </a>
@@ -87,7 +100,8 @@ onUnmounted(() => {
         登录已过期或发生变化。请在<a :href="entry" target="_blank" rel="noreferrer">新窗口登录</a>，然后
         <button @click="refresh().catch(report)">恢复当前会话</button>。
       </section>
-      <Editor v-if="editor" @created="created" :id="Number(route.split('/')[1]) || undefined"/>
+      <Editor v-if="editor" @created="created" @recovered="recovered" :id="Number(editor[2]) || undefined" :recover="editor[3]"/>
+      <EntryManager v-else-if="current.kind" :key="current.key" :kind="current.kind"/>
       <component :is="current.panel" v-else/>
     </main>
   </div>

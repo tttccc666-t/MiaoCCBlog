@@ -44,7 +44,7 @@ final class Web
         if (!in_array($method, ['GET','HEAD'], true)) {
             throw new Problem('请求方法不支持。', 405);
         }
-        if (in_array($path, ['/feed.xml','/rss.xml','/sitemap.xml','/robots.txt'], true)) {
+        if (in_array($path, ['/feed.xml','/rss.xml','/atom.xml','/feed.json','/sitemap.xml','/robots.txt'], true)) {
             $feeds = new Feeds($this->db, $site);
             if ($path === '/robots.txt') {
                 header('Content-Type: text/plain; charset=utf-8');
@@ -52,6 +52,12 @@ final class Web
             } elseif ($path === '/sitemap.xml') {
                 header('Content-Type: application/xml; charset=utf-8');
                 echo $feeds->sitemap();
+            } elseif ($path === '/atom.xml') {
+                header('Content-Type: application/atom+xml; charset=utf-8');
+                echo $feeds->atom();
+            } elseif ($path === '/feed.json') {
+                header('Content-Type: application/feed+json; charset=utf-8');
+                echo $feeds->json();
             } else {
                 header('Content-Type: application/rss+xml; charset=utf-8');
                 echo $feeds->rss();
@@ -69,7 +75,11 @@ final class Web
         if (!$config['guestbook']) {
             unset($navItems['/guestbook']);
         }
+        $entries = new Entries($this->db);
+        $more = $entries->navigation();
         $title = $navItems[$path] ?? '';
+        $entry = null;
+        $section = ltrim($path,'/') ?: 'home';
         $home = $path === '/';
         $view = 'listing';
         $article = null;
@@ -98,15 +108,43 @@ final class Web
             $q = Http::query('q');
             $title = $q === '' ? '搜索' : '搜索 · ' . $q;
             $filters = ['q'=>$q];
-            $list = $posts->listing($page, $config['perPage'], q: $q);
+            $view = 'search';
+            $list = (new Search($this->db))->listing($q,$page,$config['perPage']);
             header('X-Robots-Tag: noindex');
         } elseif ($path === '/guestbook' && $config['guestbook']) {
             $view = 'guestbook';
             $thread = $this->discussion->thread(null, $page);
         } elseif ($path === '/about') {
             $view = 'about';
+        } elseif ($path === '/library') {
+            $view = 'library';
+            $title = '我的书架';
+            $canonical = '';
+            header('X-Robots-Tag: noindex');
+        } elseif ($path === '/subscribe') {
+            $view = 'subscribe';
+            $title = '订阅博客';
+        } elseif ($path === '/moments') {
+            $view = 'moments';
+            $title = '说说';
+            $list = $entries->listing('moment',$page);
+        } elseif (preg_match('~^/moments/([1-9][0-9]{0,15})$~D',$path,$m) && ($entry = $entries->find('moment',(int)$m[1]))) {
+            $view = 'moments';
+            $section = 'moment';
+            $nav = '/moments';
+            $title = '说说 · ' . date('Y.m.d H:i',$entry['published_at']);
+            $picture = $entry['cover'] ?: $picture;
+            $description = Markdown::excerpt($entry['body']) ?: $description;
+        } elseif (preg_match('~^/page/([^/]+)$~D',$path,$m) && ($entry = $entries->find('page',$m[1]))) {
+            $section = $view = 'page';
+            $nav = Entries::path($entry);
+            $canonical = $site->base . $nav;
+            $title = $entry['title'];
+            $picture = $entry['cover'] ?: $picture;
+            $description = Markdown::excerpt($entry['body']) ?: $description;
         } elseif (preg_match('~^/post/([^/]+)$~D', $path, $matches) && ($article = $posts->find($matches[1]))) {
-            $view = 'post';
+            $section = $view = 'post';
+            $related = $posts->related($article);
             $nav = '/';
             $title = $article['title'];
             $canonical = $site->base . Posts::path($article['slug']);
@@ -118,6 +156,9 @@ final class Web
             if ($config['comments'] && $article['comments_enabled']) {
                 $thread = $this->discussion->thread($article['id'], $page);
             }
+        } elseif (isset($matches[1]) && ($redirect = $posts->redirect($matches[1])) !== null) {
+            header('Location: ' . Posts::path($redirect) . ($page>1 ? '?page=' . $page : ''), true, 302);
+            return;
         } else {
             $view = 'missing';
             $title = '页面未找到';
@@ -131,6 +172,10 @@ final class Web
         if ($filters) {
             $canonical .= '?' . http_build_query($filters, '', '&', PHP_QUERY_RFC3986);
         }
+        $frames = (new Library($this->db))->frames([
+            $config['banner'],$config['nightBanner'],$article['cover'] ?? '',$entry['cover'] ?? '',
+            ...array_column($list['items'] ?? [],'cover'),
+        ]);
         $title = $title . ' · ' . $config['name'];
         require dirname(__DIR__) . '/templates/site.php';
     }
@@ -140,13 +185,16 @@ final class Web
         if ($method === 'GET') {
             if ($path === '/api/search') {
                 $q = Http::query('q');
-                Http::json($this->posts->listing(1, 8, q: $q));
+                Http::json((new Search($this->db))->listing($q,1,8));
             }
             if ($path === '/api/likes') {
                 Http::json($this->discussion->likes((int)Http::query('post'), false));
             }
         } elseif ($method === 'POST') {
             $data = Http::body($this->site);
+            if ($path === '/api/view' && $this->site->config['analytics']) {
+                Http::json((new Overview($this->db))->view($data));
+            }
             if ($path === '/api/messages') {
                 Http::json($this->discussion->submit($data), 201);
             }

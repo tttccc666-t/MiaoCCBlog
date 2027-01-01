@@ -1,4 +1,13 @@
 <?php if ($home): ?>
+<?php if ($page===1 && $category==='' && $config['notice']!=='' && (!$config['noticeUntil'] || $config['noticeUntil']>time())): ?>
+    <aside class="home-notice" data-note="<?= hash('sha256', Miao\Input::json([$config['notice'],$config['noticeLink'],$config['noticeUntil']])) ?>" aria-label="站点公告">
+        <?= glyph('megaphone') ?>
+        <p><?= h($config['notice']) ?>
+            <?php if ($config['noticeLink']): ?><a rel="noopener noreferrer" target="_blank" href="<?= h($config['noticeLink']) ?>">查看详情 <?= glyph('arrowupright') ?></a><?php endif ?>
+        </p>
+        <button aria-label="关闭公告" hidden><?= glyph('circlex') ?></button>
+    </aside>
+<?php endif ?>
 <section id="posts">
     <?php heading('最新文章', 'POSTS', true) ?>
     <?php if (count($categories)>1 || $category !== ''): ?>
@@ -18,18 +27,10 @@
             <a href="/tags?tag=<?= rawurlencode($entry['tag']) ?>" <?= $tag === $entry['tag'] ? 'aria-current="page"' : '' ?>>#<?= h($entry['tag']) ?> <small><?= $entry['count'] ?></small></a>
         <?php endforeach ?>
     </div>
-<?php else: ?>
-<section>
-    <?php heading('搜索', 'SEARCH', false, true) ?>
-    <form method="get" action="/search" class="search-form">
-        <input type="search" name="q" aria-label="搜索文章" value="<?= h($q) ?>" placeholder="搜索标题、正文、分类或标签" maxlength="80">
-        <button class="button">搜索</button>
-    </form>
-    <?php if ($q !== ''): ?><p class="muted">找到 <?= $list['total'] ?> 篇与「<?= h($q) ?>」相关的文章</p><?php endif ?>
 <?php endif ?>
     <?php if ($list['items']): ?>
-        <?php cards($list['items'], $home) ?>
-    <?php elseif ($q !== '' || $tag !== '' || $category !== '' || $page > 1): ?>
+        <?php cards($list['items'], $home, $frames) ?>
+    <?php elseif ($tag !== '' || $category !== '' || $page > 1): ?>
         <?php emptyView('这里还没有匹配的文章。', false, false) ?>
         <a class="center-link" href="/#posts">查看全部文章 <?= glyph('arrowright') ?></a>
     <?php else: ?>

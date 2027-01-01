@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { Search, Moon, Sun, Menu, X, ArrowUpRight, CornerDownLeft, LoaderCircle } from '@lucide/vue'
+import { BookMarked, Search, Moon, Sun, Menu, X, ArrowUpRight, CornerDownLeft, LoaderCircle } from '@lucide/vue'
 import { request, errorMessage } from '../http'
 
 defineProps<{ nav: Record<string,string>; active: string }>()
-type Result = { title: string; slug: string; category: string; published_at: number }
+type Result = { title: string; url: string; category: string; published_at: number }
 const dark = ref(document.documentElement.dataset.theme === 'night')
 const panel = ref<HTMLDialogElement>()
 const search = ref<HTMLInputElement>()
@@ -14,7 +14,6 @@ const busy = ref(false)
 const results = ref<Result[]>([])
 const selected = ref(-1)
 const error = ref('')
-const postUrl = (item: Result) => '/post/' + encodeURIComponent(item.slug)
 const date = (timestamp: number) => new Date(timestamp*1000).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})
 let controller: AbortController | undefined
 let timer: ReturnType<typeof setTimeout>
@@ -63,11 +62,11 @@ function move(direction: number) {
 }
 function submit() {
   const item = results.value[selected.value]
-  window.location.assign(item ? postUrl(item) : '/search?q=' + encodeURIComponent(term.value.trim()))
+  window.location.assign(item ? item.url : '/search?q=' + encodeURIComponent(term.value.trim()))
 }
 function keyboard(event: KeyboardEvent) {
   const target = event.target as HTMLElement
-  if (panel.value?.open || target.closest('input,textarea,[contenteditable]')) return
+  if (document.querySelector('dialog[open]') || target.closest('input,textarea,[contenteditable]')) return
   if ((event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) || event.key === '/') {
     event.preventDefault()
     open()
@@ -82,6 +81,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <a class="nav-tool nav-shelf" href="/library" aria-label="我的书架" title="我的书架" :aria-current="active==='/library' ? 'page' : undefined"><BookMarked/></a>
   <button class="nav-tool" aria-label="搜索文章" title="搜索文章  /" @click="open()"><Search/></button>
   <button class="nav-tool" :aria-label="dark ? '切换到日间模式' : '切换到夜间模式'" :aria-pressed="dark" @click="toggleTheme">
     <Sun v-if="dark"/><Moon v-else/>
@@ -98,18 +98,18 @@ onBeforeUnmount(() => {
       <div v-else class="finder">
         <form @submit.prevent="submit">
           <Search/>
-          <input ref="search" v-model="term" type="search" placeholder="搜索标题、正文、分类或标签" maxlength="80"
+          <input ref="search" v-model="term" type="search" placeholder="搜索文章、标签、说说和页面" maxlength="80"
             autocomplete="off" aria-label="搜索关键词" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
           <button type="button" aria-label="关闭搜索" @click="panel?.close()"><X/></button>
         </form>
         <div class="results" aria-live="polite">
           <p v-if="busy"><LoaderCircle class="spin"/> 正在查找…</p>
           <p v-else-if="error">{{ error }}</p>
-          <p v-else-if="!results.length">{{ term.trim() ? '没有找到相关文章，换个关键词试试。' : '还没有发布文章。' }}</p>
+          <p v-else-if="!results.length">{{ term.trim() ? '没有找到相关内容，换个关键词试试。' : '还没有发布内容。' }}</p>
           <template v-else>
             <small>{{ term.trim() ? '搜索结果' : '最近发布' }}</small>
-            <a v-for="(item,index) in results" :key="item.slug" :id="'hit-' + index" :class="{selected: index === selected}"
-              :href="postUrl(item)" @mouseenter="selected=index" @mouseleave="selected=-1">
+            <a v-for="(item,index) in results" :key="item.url" :id="'hit-' + index" :class="{selected: index === selected}"
+              :href="item.url" @mouseenter="selected=index" @mouseleave="selected=-1">
               <span>{{ item.title }} <small>{{ item.category }} · {{ date(item.published_at) }}</small></span>
               <CornerDownLeft :size="17"/>
             </a>

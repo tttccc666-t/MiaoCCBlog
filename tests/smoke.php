@@ -104,7 +104,7 @@ try {
     check($posts->listing(1, 10, q:'示例')['total'] === 1, 'Search tags');
     check($posts->listing(1, 10, q:'%')['total'] === 0, 'Literal search');
     check(parseXml($feeds->rss())->getElementsByTagName('item')->length === 2, 'Published posts in RSS');
-    check(parseXml($feeds->sitemap())->getElementsByTagName('url')->length === 7, 'Sitemap count');
+    check(parseXml($feeds->sitemap())->getElementsByTagName('url')->length === 8, 'Sitemap count including subscriptions');
     check(str_contains($feeds->sitemap(), '/post/%E5%96%B5-1'), 'Sitemap URL encoding');
     rejects(fn() => $posts->save(['slug'=>'喵-1','title'=>'duplicate']), 409);
     $revision = $posts->save([...$article, 'summary'=>'saved']);

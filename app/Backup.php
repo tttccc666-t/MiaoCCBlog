@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+
+namespace Miao;
+
+use PDO;
+use RuntimeException;
+
+/** CLI-only, disk-to-disk backups. Never include session files or the factor key. */
+final class Backup
+{
+    public static function create(Database $db, string $target): array
+    {
+        $parent = realpath(dirname($target));
+        $root = dirname(__DIR__);
+        if (!$parent || in_array(basename($target),['','.','..'],true)
+            || (str_starts_with($parent . '/', $root . '/') && !str_starts_with($parent . '/', $root . '/storage/'))) {
+            throw new RuntimeException('请指定项目目录以外或 storage 下的新备份目录，父目录必须已存在。');
+        }
+        $path = $parent . '/' . basename($target);
+        if (file_exists($path) || is_link($path) || !mkdir($path,0700)) {
+            throw new RuntimeException('无法创建备份目录，请勿使用已有路径。');
+        }
+        // An interrupted copy is never mistaken for a complete snapshot. The manifest is published last.
+        $db->run('VACUUM INTO ?',[$path . '/blog.sqlite']);
+        $snapshot = self::open($path);
+        $files = ['blog.sqlite'=>hash_file('sha256',$path . '/blog.sqlite')];
+        foreach (['media','art'] as $sub) {
+            if (!mkdir($path . '/' . $sub,0700)) {
+                throw new RuntimeException('无法创建图片目录。');
+            }
+        }
+        foreach (['media/*.webp','art/*.webp'] as $pattern) {
+            foreach (glob($db->dir . '/' . $pattern) as $file) {
+                $name = basename(dirname($file)) . '/' . basename($file);
+                if (!self::valid($name) || is_link($file) || !is_file($file)) {
+                    throw new RuntimeException('图片目录有异常文件，请检查后再备份。');
+                }
+                $digest = hash_file('sha256',$file);
+                if (!$digest || !copy($file,$path . '/' . $name)) {
+                    throw new RuntimeException('备份图片时发生错误。');
+                }
+                $files[$name] = $digest;
+            }
+        }
+        $manifest = [
+            'version'=>1, 'created_at'=>date(DATE_ATOM), 'files'=>$files,
+            'needs_factor_key'=>(bool)$snapshot->query('SELECT count(*) FROM second_factor')->fetchColumn(),
+        ];
+        $result = self::validate($path,$manifest,$snapshot);
+        $json = Input::json($manifest);
+        if (file_put_contents($path . '/manifest.part', $json, LOCK_EX)!==strlen($json)
+            || !rename($path . '/manifest.part',$path . '/manifest.json')) {
+            throw new RuntimeException('无法写入备份清单。');
+        }
+        return $result;
+    }
+
+    public static function check(string $target): array
+    {
+        $path = $target ? realpath($target) : false;
+        if (!$path || !is_file($path . '/manifest.json') || is_link($path . '/manifest.json')) {
+            throw new RuntimeException('备份不存在或未完成。');
+        }
+        $manifest = json_decode(file_get_contents($path . '/manifest.json'),true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($manifest) || ($manifest['version'] ?? 0)!==1 || !is_array($manifest['files'] ?? null)
+            || !isset($manifest['files']['blog.sqlite'])) {
+            throw new RuntimeException('无法识别备份清单。');
+        }
+        return self::validate($path,$manifest);
+    }
+
+    private static function valid(string $name): bool
+    {
+        return (bool)preg_match('~^(?:blog\.sqlite|media/[a-f0-9]{32}\.webp|art/[0-9]+\.webp)$~D',$name);
+    }
+
+    private static function open(string $path): PDO
+    {
+        $pdo = new PDO('sqlite:' . $path . '/blog.sqlite',null,null,[
+            PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::SQLITE_ATTR_OPEN_FLAGS=>PDO::SQLITE_OPEN_READONLY,
+        ]);
+        $pdo->exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
+        return $pdo;
+    }
+
+    private static function validate(string $path, array $manifest, ?PDO $snapshot = null): array
+    {
+        foreach ($manifest['files'] as $name=>$digest) {
+            $file = $path . '/' . $name;
+            if (!is_string($name) || !self::valid($name) || !is_file($file) || is_link($file)
+                || is_link(dirname($file)) || hash_file('sha256',$file)!==$digest) {
+                throw new RuntimeException('备份校验失败，有文件缺失或内容发生变化。');
+            }
+        }
+        $snapshot ??= self::open($path);
+        if ($snapshot->query('PRAGMA integrity_check')->fetchColumn()!=='ok'
+            || $snapshot->query('PRAGMA foreign_key_check')->fetch()
+            || !$snapshot->query('SELECT 1 FROM site WHERE id=1')->fetchColumn()
+            || !$snapshot->query('SELECT 1 FROM admin WHERE id=1')->fetchColumn()) {
+            throw new RuntimeException('数据库完整性检查未通过。');
+        }
+        foreach ($snapshot->query('SELECT path FROM images') as $image) {
+            if (!isset($manifest['files'][ltrim($image['path'],'/')])) {
+                throw new RuntimeException('备份中缺少图片库引用的图片。请检查文件后重新制作备份。');
+            }
+        }
+        return ['count'=>count($manifest['files']),
+            'needs_factor_key'=>(bool)$snapshot->query('SELECT count(*) FROM second_factor')->fetchColumn()];
+    }
+}

@@ -21,6 +21,7 @@ final class Studio
         ];
         if ($data['authenticated'] && !$data['mustChange']) {
             $data += [
+                'security' => (new SecondFactor($this->db))->status(),
                 'config' => $this->site->config, 'links' => $this->site->links, 'icons' => Site::ICONS,
                 'art' => ['logo' => Art::path('avatar'), 'banner' => Art::path('day'), 'nightBanner' => Art::path('night')],
                 'categories' => $this->db->run('SELECT DISTINCT category FROM posts WHERE deleted_at IS NULL ORDER BY category')
@@ -39,6 +40,15 @@ final class Studio
             }
             $this->auth->authorize();
             return match ($endpoint) {
+                'overview' => (new Overview($this->db))->data(),
+                'entries' => (new Entries($this->db))->listing(Http::query('kind'), Input::page(Http::query('page')), true, Http::query('state')==='trash'),
+                'entry' => (new Entries($this->db))->edit((int)Http::query('id')),
+                'images' => (new Library($this->db))->listing(Input::page(Http::query('page')), Http::query('q',140)),
+                'image-usage' => (new Library($this->db))->usage(Http::query('path')),
+                'versions' => (new Writing($this->db))->versions((int)Http::query('id')),
+                'snapshot' => (new Writing($this->db))->snapshot((int)Http::query('id'),(int)Http::query('revision')),
+                'copies' => (new Writing($this->db))->copies(isset($_GET['id']) ? (int)Http::query('id') : null),
+                'recover' => (new Writing($this->db))->recover(Http::query('token')),
                 'posts' => $this->posts->manage(['q' => Http::query('q'), 'state' => Http::query('state'), 'page' => Http::query('page')]),
                 'post' => $this->posts->edit((int)Http::query('id')),
                 'messages' => $this->discussion->manage(['state' => Http::query('state'), 'page' => Http::query('page')]),
@@ -48,8 +58,8 @@ final class Studio
         $data = Http::body($this->site, $endpoint === 'upload');
         $this->auth->verifyCsrf();
         if ($endpoint === 'login') {
-            $this->auth->login($data);
-            return $this->data();
+            $result = $this->auth->login($data);
+            return empty($result['needsCode']) ? $this->data() : $result;
         }
         if ($endpoint === 'logout') {
             return $this->auth->logout();
@@ -60,6 +70,13 @@ final class Studio
         }
         $this->auth->authorize();
         return match ($endpoint) {
+            'security' => $this->auth->security($data),
+            'autosave' => (new Writing($this->db))->autosave($data),
+            'discard' => (new Writing($this->db))->discard($data['token'] ?? ''),
+            'entry-save' => (new Entries($this->db))->save($data),
+            'entry-transition' => (new Entries($this->db))->transition($data),
+            'image-edit' => (new Library($this->db))->describe($data),
+            'image-delete' => (new Library($this->db))->remove((int)($data['id'] ?? 0)),
             'save' => $this->posts->save($data),
             'transition' => $this->posts->transition($data),
             'moderate' => $this->discussion->moderate($data),
@@ -78,9 +95,15 @@ final class Studio
         foreach ($posts as &$post) {
             $post['tags'] = $this->posts->tags($post['id']);
         }
+        $entries = $this->db->rows('SELECT * FROM entries ORDER BY id');
+        foreach ($entries as &$entry) {
+            $entry['cards'] = json_decode($entry['cards'],true,32,JSON_THROW_ON_ERROR);
+        }
         return [
             'exported_at' => date(DATE_ATOM),
             'config' => $this->site->config, 'links' => $this->site->links,
+            'entries' => $entries, 'images' => $this->db->rows('SELECT * FROM image_info ORDER BY id'),
+            'aliases' => $this->db->rows('SELECT * FROM post_aliases ORDER BY post_id'),
             'posts' => $posts, 'messages' => $this->db->rows('SELECT * FROM messages ORDER BY id'),
         ];
     }

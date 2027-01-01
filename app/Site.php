@@ -15,6 +15,11 @@ final class Site
         'comments' => true,
         'guestbook' => true,
         'perPage' => 9,
+        'analytics' => false,
+        'notice' => '',
+        'noticeLink' => '',
+        'noticeUntil' => null,
+        'accent' => 'mint',
         'logo' => '',
         'banner' => '',
         'nightBanner' => '',
@@ -52,9 +57,11 @@ final class Site
 
     public function saveSettings(array $data): array
     {
+        $data += $this->config;
         $config = [];
         foreach ([
             'name' => [24, '站点名称'], 'author' => [32, '显示名称'], 'tagline' => [80, '首页签名'],
+            'notice' => [180, '首页公告'],
             'description' => [200, '站点描述'], 'about' => [20000, '关于页'], 'footer' => [120, '页脚'],
         ] as $name => [$max, $label]) {
             $config[$name] = Input::text($data[$name] ?? '', $max, $label, in_array($name, ['name','author'], true));
@@ -62,6 +69,14 @@ final class Site
         foreach (['comments', 'guestbook'] as $key) {
             $config[$key] = (bool)($data[$key] ?? true);
         }
+        $config['analytics'] = $data['analytics'] === true;
+        $config['noticeLink'] = $data['noticeLink'] === '' ? '' : Input::url($data['noticeLink']);
+        $expiry = $data['noticeUntil'];
+        if ($expiry !== null && (!is_int($expiry) || $expiry < 1 || $expiry > 253402271999)) {
+            throw new Problem('公告截止时间无效。');
+        }
+        $config['noticeUntil'] = $expiry;
+        $config['accent'] = in_array($data['accent'],['mint','sakura','violet'],true) ? $data['accent'] : 'mint';
         $config['perPage'] = min(30, max(1, (int)($data['perPage'] ?? 9)));
         foreach (['logo','banner','nightBanner'] as $key) {
             $config[$key] = Media::validate($this->db, $data[$key] ?? '');

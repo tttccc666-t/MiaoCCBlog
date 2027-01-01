@@ -2,7 +2,7 @@
 <?php
 declare(strict_types=1);
 
-use Miao\{Art,Auth,Database,Input,Site};
+use Miao\{Art,Auth,Backup,Database,Input,Library,Site};
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 umask(0077);
@@ -10,12 +10,16 @@ date_default_timezone_set('Asia/Shanghai');
 $action = $argv[1] ?? 'help';
 
 try {
-    if (!in_array($action, ['init', 'reset', 'url', 'backup', 'cache-art', 'migrate'], true)) {
+    if (!in_array($action, ['init', 'reset', 'url', 'backup', 'snapshot', 'check-backup', 'cache-art', 'migrate', 'disable-2fa', 'rotate-entry'], true)) {
         echo <<<HELP
         php bin/blog init https://your-domain      初始化空博客，显示一次登录资料
         php bin/blog url                           显示当前管理入口
+        php bin/blog disable-2fa                   关闭两步验证，注销所有已登录设备
+        php bin/blog rotate-entry                  更换管理入口，注销所有已登录设备
         php bin/blog reset                         重设临时密码，注销所有已登录设备
         php bin/blog backup /private/blog.sqlite   创建一致的 SQLite 快照，不含媒体文件
+        php bin/blog snapshot /private/new-folder  备份数据库、图片和插画，附校验清单
+        php bin/blog check-backup /private/folder  检查备份内容和数据库完整性
         php bin/blog cache-art                     缓存 MIKUPARA 主题插画
         php bin/blog migrate                       补建缺少的表和索引
 
@@ -24,8 +28,18 @@ try {
         HELP;
         exit;
     }
+    if ($action === 'snapshot' || $action === 'check-backup') {
+        $dest = $argv[2] ?? '';
+        $result = $action === 'snapshot' ? Backup::create(new Database(),$dest) : Backup::check($dest);
+        echo "备份校验通过，共 {$result['count']} 个数据文件。\n";
+        if ($result['needs_factor_key']) {
+            echo "此快照启用了两步验证，请单独安全保存 storage/factor.key。\n";
+        }
+        exit;
+    }
     $db = new Database(null, $action === 'init' || $action === 'migrate');
     if ($action === 'migrate') {
+        (new Library($db))->indexExisting();
         echo "数据库已更新。\n";
         exit;
     }
@@ -66,6 +80,17 @@ try {
             $db->run('UPDATE admin SET password=?, version=version+1, must_change=1 WHERE id=1', [Auth::password($password)]);
             $db->run('DELETE FROM limits');
         });
+    }
+    if ($action === 'disable-2fa') {
+        $db->write(function () use ($db) {
+            $db->run('DELETE FROM second_factor');
+            $db->run('UPDATE admin SET version=version+1 WHERE id=1');
+        });
+        echo "两步验证已关闭，所有设备已退出。\n";
+        exit;
+    }
+    if ($action === 'rotate-entry') {
+        $db->run('UPDATE admin SET entrance=?,version=version+1 WHERE id=1', ['/studio-' . bin2hex(random_bytes(16))]);
     }
     $site = new Site($db);
     $admin = $db->row('SELECT username,entrance FROM admin WHERE id=1');

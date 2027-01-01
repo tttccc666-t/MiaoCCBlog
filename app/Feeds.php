@@ -34,7 +34,7 @@ final class Feeds
         $xml->writeAttribute('rel','self');
         $xml->writeAttribute('type','application/rss+xml');
         $xml->endElement();
-        foreach ($this->db->run('SELECT * FROM published_posts ORDER BY published_at DESC,id DESC LIMIT 30') as $post) {
+        foreach ($this->recent() as $post) {
             $url = $this->site->base . Posts::path($post['slug']);
             $xml->startElement('item');
             $xml->writeElement('title', $post['title']);
@@ -52,6 +52,78 @@ final class Feeds
         return $xml->outputMemory();
     }
 
+    private function recent(): array
+    {
+        return $this->db->rows('SELECT * FROM published_posts ORDER BY published_at DESC,id DESC LIMIT 30');
+    }
+
+    public function atom(): string
+    {
+        $xml = $this->document();
+        $xml->startElement('feed');
+        $xml->writeAttribute('xmlns','http://www.w3.org/2005/Atom');
+        $xml->writeElement('id',$this->site->base . '/');
+        $xml->writeElement('title',$this->site->config['name'] . ' · ' . $this->site->config['author']);
+        $xml->startElement('author');
+        $xml->writeElement('name',$this->site->config['author']);
+        $xml->endElement();
+        $link = static function (string $rel, string $url) use ($xml) {
+            $xml->startElement('link');
+            $xml->writeAttribute('rel',$rel);
+            $xml->writeAttribute('href',$url);
+            $xml->endElement();
+        };
+        $link('self',$this->site->base . '/atom.xml');
+        $link('alternate',$this->site->base . '/');
+        $recent = $this->recent();
+        $updated = $this->site->updated;
+        foreach ($recent as $post) {
+            $updated = max($updated,$post['updated_at'],$post['published_at']);
+        }
+        $xml->writeElement('updated',date(DATE_ATOM,$updated));
+        foreach ($recent as $post) {
+            $xml->startElement('entry');
+            $xml->writeElement('id',$this->site->base . '/?post=' . $post['id']);
+            $xml->writeElement('title',$post['title']);
+            $link('alternate',$this->site->base . Posts::path($post['slug']));
+            $xml->writeElement('published',date(DATE_ATOM,$post['published_at']));
+            $xml->writeElement('updated',date(DATE_ATOM,max($post['updated_at'],$post['published_at'])));
+            $xml->writeElement('summary',$post['summary'] ?: Markdown::excerpt($post['body']));
+            $xml->endElement();
+        }
+        $xml->endDocument();
+        return $xml->outputMemory();
+    }
+
+    public function json(): string
+    {
+        $posts = new Posts($this->db);
+        $items = [];
+        foreach ($this->recent() as $post) {
+            $item = [
+                'id'=>$this->site->base . '/?post=' . $post['id'],
+                'url'=>$this->site->base . Posts::path($post['slug']),
+                'title'=>$post['title'],
+                'content_text'=>$post['summary'] ?: Markdown::excerpt($post['body']) ?: $post['title'],
+                'date_published'=>date(DATE_ATOM,$post['published_at']),
+                'date_modified'=>date(DATE_ATOM,max($post['updated_at'],$post['published_at'])),
+                'tags'=>$posts->tags($post['id']),
+            ];
+            if ($post['cover']) {
+                $item['image'] = $this->site->base . $post['cover'];
+            }
+            $items[] = $item;
+        }
+        return Input::json([
+            'version'=>'https://jsonfeed.org/version/1.1',
+            'title'=>$this->site->config['name'] . ' · ' . $this->site->config['author'],
+            'home_page_url'=>$this->site->base . '/', 'feed_url'=>$this->site->base . '/feed.json',
+            'description'=>$this->site->config['description'], 'language'=>'zh-CN',
+            'authors'=>[['name'=>$this->site->config['author'],'url'=>$this->site->base . '/about']],
+            'items'=>$items,
+        ]);
+    }
+
     public function sitemap(): string
     {
         $xml = $this->document();
@@ -65,11 +137,17 @@ final class Feeds
             }
             $xml->endElement();
         };
-        foreach (['/','/archives','/tags','/about'] as $path) {
+        foreach (['/','/archives','/tags','/about','/subscribe'] as $path) {
             $entry($path);
         }
         if ($this->site->config['guestbook']) {
             $entry('/guestbook');
+        }
+        if ($this->db->value("SELECT 1 FROM public_entries WHERE kind='moment' LIMIT 1")) {
+            $entry('/moments');
+        }
+        foreach ($this->db->run('SELECT id,kind,slug,updated_at FROM public_entries ORDER BY id DESC') as $item) {
+            $entry(Entries::path($item), $item['updated_at']);
         }
         foreach ($this->db->run('SELECT slug,updated_at,published_at FROM published_posts ORDER BY id DESC') as $post) {
             $entry(Posts::path($post['slug']), max($post['updated_at'],$post['published_at']));

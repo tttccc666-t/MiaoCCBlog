@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { api, state, useChanges, report, notify, type Settings } from './state'
+import { api, state, useChanges, report, notify, localDate, dateText, type Settings } from './state'
 import ImageField from './ImageField.vue'
 
 const config = ref({...state.config})
+const until = ref(config.value.noticeUntil ? dateText(config.value.noticeUntil).replace(' ','T') : '')
 const snapshot = ref(JSON.stringify(config.value))
 const busy = ref(false)
 const uploads = ref(0)
 function count(active:boolean) { uploads.value += active ? 1 : -1 }
-useChanges(() => uploads.value > 0 || JSON.stringify(config.value) !== snapshot.value)
+useChanges(() => uploads.value > 0 || until.value !== (config.value.noticeUntil ? dateText(config.value.noticeUntil).replace(' ','T') : '') || JSON.stringify(config.value) !== snapshot.value)
 async function save() {
   if (busy.value || uploads.value) return
   busy.value = true
   try {
-    const next = await api<Settings>('settings',config.value)
+    const next = await api<Settings>('settings',{...config.value, noticeUntil:localDate(until.value)})
     config.value = {...next}
     snapshot.value = JSON.stringify(next)
     state.config = next
@@ -42,14 +43,28 @@ async function save() {
           <label class="field">页脚附言<input v-model="config.footer" maxlength="120" placeholder="在版权信息之后显示"></label>
         </section>
         <section class="panel stack">
+          <h2>首页公告</h2>
+          <label class="field">公告内容<textarea v-model="config.notice" maxlength="180" rows="2" placeholder="留空关闭公告"></textarea></label>
+          <label class="field">详情链接（可选）<input v-model.trim="config.noticeLink" type="url" placeholder="https://" maxlength="1000"></label>
+          <label class="field">截止时间（北京时间）<input v-model="until" type="datetime-local"><small>留空则长期展示。读者可以关闭公告，内容更新后会再次显示。</small></label>
+        </section>
+        <section class="panel stack">
           <h2>阅读与互动</h2>
           <label class="field">每页文章数<input v-model.number="config.perPage" type="number" min="1" max="30" required></label>
           <label class="toggle">启用文章评论<input type="checkbox" role="switch" v-model="config.comments"></label>
           <label class="toggle">启用留言板<input type="checkbox" role="switch" v-model="config.guestbook"></label>
+          <label class="toggle">统计页面浏览量<input type="checkbox" role="switch" v-model="config.analytics"></label>
+          <p class="muted">仅按日期、页面和内容编号汇总次数。开启后在总览显示近 14 天趋势和热门文章。关闭后停止计数并保留历史汇总。</p>
         </section>
       </div>
       <section class="panel stack">
         <h2>外观</h2>
+        <div class="field">强调色
+          <div class="accent-picker">
+            <button type="button" v-for="(name, color) in {mint:'初音青', sakura:'樱花粉', violet:'星云紫'}" :key="color"
+              :aria-pressed="config.accent===color" :class="color" @click="config.accent=color">{{ name }}</button>
+          </div>
+        </div>
         <p class="muted">支持 JPG、PNG 和 WebP，单张不超过 8 MB。横幅建议使用横向插画，主体靠右。</p>
         <ImageField v-model="config.logo" label="站点图标" :original="state.art.logo" square @working="count"/>
         <ImageField v-model="config.banner" label="日间横幅" :original="state.art.banner" @working="count"/>

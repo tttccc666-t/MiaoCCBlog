@@ -2,9 +2,13 @@
 <article class="post">
     <a class="back" href="/#posts"><?= glyph('chevronleft') ?>返回首页</a>
     <h1><?= h($article['title']) ?></h1>
-    <?php metadata($article, true) ?>
+    <div class="reading-byline">
+        <?php metadata($article, true) ?>
+        <div id="reading-controls"></div>
+    </div>
     <?php if ($article['cover']): ?>
-        <img class="article-cover" alt="" src="<?= h($article['cover']) ?>" fetchpriority="high">
+        <img class="article-cover" alt="<?= h($frames[$article['cover']]['alt'] ?? '') ?>"
+             style="object-position:<?= h($frames[$article['cover']]['position'] ?? 'center') ?>" src="<?= h($article['cover']) ?>" fetchpriority="high">
     <?php endif ?>
     <?php $content = Markdown::article($article['body']); ?>
     <?php if (count($content['outline']) >= 3): ?>
@@ -23,7 +27,7 @@
             <?php if ($tags): ?><?= glyph('tag') ?><?php endif ?>
             <?php foreach ($tags as $item): ?><a href="/tags?tag=<?= rawurlencode($item) ?>"><?= h($item) ?></a><?php endforeach ?>
         </div>
-        <div id="post-actions" data-post="<?= $article['id'] ?>"></div>
+        <div id="post-actions" data-post="<?= $article['id'] ?>" data-slug="<?= h($article['slug']) ?>" data-category="<?= h($article['category']) ?>"></div>
     </div>
     <?php if ($prev || $next): ?>
     <nav aria-label="相邻文章" class="adjacent">
@@ -32,4 +36,12 @@
     </nav>
     <?php endif ?>
 </article>
+<?php if ($related): ?>
+    <nav class="related" aria-label="相关阅读">
+        <h2>相关阅读</h2>
+        <?php foreach ($related as $item): ?>
+            <a href="<?= h(Posts::path($item['slug'])) ?>"><span><?= h($item['category']) ?></span><strong><?= h($item['title']) ?></strong><?= glyph('arrowupright') ?></a>
+        <?php endforeach ?>
+    </nav>
+<?php endif ?>
 <?php if ($thread): require __DIR__ . '/thread.php'; endif ?>

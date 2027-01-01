@@ -10,8 +10,10 @@ function h(mixed $value): string
 
 function glyph(string $name, string $extra = ''): string
 {
+    static $version;
+    $version ??= filemtime(dirname(__DIR__) . '/public/build/icons.svg');
     return '<svg width="24" height="24" aria-hidden="true" class="glyph ' . h($extra)
-        . '"><use href="/build/icons.svg#' . h($name) . '"></use></svg>';
+        . '"><use href="/build/icons.svg?v=' . $version . '#' . h($name) . '"></use></svg>';
 }
 
 function assets(string $entry): void
@@ -148,7 +150,7 @@ function metadata(array $post, bool $category = false): void
     <?php
 }
 
-function cards(array $items, bool $home): void
+function cards(array $items, bool $home, array $frames): void
 {
     $heading = $home ? 'h3' : 'h2';
     echo '<div class="post-grid">';
@@ -159,7 +161,7 @@ function cards(array $items, bool $home): void
             <a href="<?= h(Posts::path($post['slug'])) ?>">
                 <div class="cover <?= $post['cover'] ? '' : 'default-cover' ?>">
                     <?php if ($post['cover']): ?>
-                        <img loading="lazy" alt="" src="<?= h($post['cover']) ?>">
+                        <img loading="lazy" alt="" src="<?= h($post['cover']) ?>" style="object-position:<?= h($frames[$post['cover']]['position'] ?? 'center') ?>">
                     <?php else: ?>
                         <span class="cover-letters" aria-hidden="true"><?= h(mb_substr($post['title'], 0, 12)) ?></span>
                     <?php endif ?>
@@ -173,4 +175,17 @@ function cards(array $items, bool $home): void
         <?php
     }
     echo '</div>';
+}
+
+function matched(string $value, string $term): string
+{
+    if ($term==='') {
+        return h($value);
+    }
+    $parts = preg_split('/(' . preg_quote($term,'/') . ')/iu',$value,-1,PREG_SPLIT_DELIM_CAPTURE);
+    $html = '';
+    foreach ($parts as $i=>$piece) {
+        $html .= $i%2 ? '<mark>' . h($piece) . '</mark>' : h($piece);
+    }
+    return $html;
 }

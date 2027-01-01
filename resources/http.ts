@@ -13,7 +13,7 @@ export async function request<T>(url: string, data?: object, token?: string, sig
   }
   let response: Response
   try {
-    response = await fetch(url, { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', headers, body, signal })
+    response = await fetch(url, { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', referrerPolicy: 'strict-origin', headers, body, signal })
   } catch (e) {
     if (signal?.aborted) throw e
     throw new RequestError('无法连接服务器，请检查网络后重试。', 0)

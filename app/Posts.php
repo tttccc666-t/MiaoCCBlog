@@ -37,6 +37,22 @@ final class Posts
         return $this->db->row('SELECT * FROM published_posts WHERE slug=?', [$slug]);
     }
 
+    public function redirect(string $slug): ?string
+    {
+        $alias = $this->db->value('SELECT p.slug FROM post_aliases a JOIN published_posts p ON p.id=a.post_id WHERE a.slug=?',
+            [$slug]);
+        return $alias === false ? null : $alias;
+    }
+
+    public function related(array $post): array
+    {
+        return $this->db->rows("SELECT p.slug,p.title,p.category,p.published_at FROM published_posts p
+            LEFT JOIN post_tags t ON t.post_id=p.id AND t.tag IN (SELECT tag FROM post_tags WHERE post_id=?)
+            WHERE p.id<>? AND (p.category=? OR t.tag IS NOT NULL)
+            GROUP BY p.id ORDER BY count(t.tag) DESC, p.published_at DESC,p.id DESC LIMIT 3",
+            [$post['id'],$post['id'],$post['category']]);
+    }
+
     public function adjacent(array $post, bool $newer): ?array
     {
         $cmp = $newer ? '>' : '<';
@@ -143,8 +159,23 @@ final class Posts
                 throw new Problem('文章已被另一窗口更新，请先复制当前内容再刷新。', 409);
             }
             $slug = $slug !== '' ? $slug : ($old['slug'] ?? bin2hex(random_bytes(6)));
-            if ($this->db->value('SELECT id FROM posts WHERE slug=? AND id<>?', [$slug, $id])) {
+            if ($this->db->value('SELECT id FROM posts WHERE slug=? AND id<>?', [$slug, $id])
+                || $this->db->value('SELECT post_id FROM post_aliases WHERE slug=? AND post_id<>?', [$slug,$id])) {
                 throw new Problem('这个文章地址已被使用，请换一个。', 409);
+            }
+            $writing = new Writing($this->db);
+            if ($old) {
+                $writing->remember($old);
+                if (strcasecmp($old['slug'], $slug) !== 0) {
+                    $this->db->run('DELETE FROM post_aliases WHERE post_id=? AND slug=?', [$id,$slug]);
+                    $this->db->run('INSERT INTO post_aliases(slug,post_id) VALUES(?,?)', [$old['slug'],$id]);
+                }
+            }
+            if (isset($data['copyToken'])) {
+                $writing->discard($data['copyToken']);
+            }
+            if (isset($data['restoredCopy'])) {
+                $writing->consume($data['restoredCopy'],$id ?: null);
             }
             $values = [
                 $slug, $title, $body, $summary, $cover, $category, (int)!empty($data['pinned']),
