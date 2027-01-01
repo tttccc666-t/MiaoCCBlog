@@ -41,7 +41,7 @@ async function installation() {
 try {
   const {base,entry,user,pass}=await installation()
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',headless:true})
-  const context=await browser.newContext({viewport:{width:1536,height:1024},locale:'zh-CN'})
+  const context=await browser.newContext({viewport:{width:1536,height:1024},locale:'zh-CN',reducedMotion:'no-preference'})
   const errors=[]
   const cues=[]
   context.setDefaultTimeout(10000)
@@ -79,8 +79,18 @@ try {
   assert.equal(cues.length,1)
   assert.equal(await button('开启音效').getAttribute('aria-pressed'),'false')
   await button('音效与动效').click()
+  const circuit=find('.circuit-light')
+  // Hold the sweep midway so the assertion cannot pass simply because it ended.
+  await circuit.evaluate(node=>{
+    const animation=node.getAnimations()[0]
+    if (!animation) throw new Error('设置按钮没有触发光线')
+    animation.pause()
+    animation.currentTime=250
+  })
   await page.getByRole('switch',{name:'减少动效'}).click()
   assert.equal(await find('html').getAttribute('data-motion'),'reduced')
+  assert.equal(await circuit.evaluate(node=>node.getAnimations().length),0)
+  assert.equal(await find('.meter').evaluate(node=>node.getAnimations({subtree:true}).length),0)
   await button('关闭设置').click()
   await page.setViewportSize({width:320,height:640})
   await fits()

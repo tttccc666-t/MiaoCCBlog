@@ -1,7 +1,7 @@
-import { play } from './feedback'
+import { watch } from 'vue'
+import { play, preferences, prefersReduced } from './feedback'
 
-const motionAllowed = () => document.documentElement.dataset.motion!=='reduced'
-  && !matchMedia('(prefers-reduced-motion: reduce)').matches
+const motionAllowed = () => !preferences.quiet && !prefersReduced.value
 
 /** Only the abstract controls respond. The artwork stays a static illustration. */
 export function pulse(origin:Element, large=false) {
@@ -90,6 +90,13 @@ export function siteInteraction() {
   document.querySelectorAll('.profile-link[target]').forEach(link=>{
     link.addEventListener('click',()=>{void play('drop')})
   })
+  // CSS cannot cancel animations already started via the Web Animations API.
+  watch(motionAllowed,allowed=>{
+    if (allowed) return
+    document.querySelectorAll('.touch-echo,.circuit-light').forEach(el=>{
+      el.getAnimations?.().forEach(animation=>animation.cancel())
+    })
+  })
   const sky=document.querySelector<HTMLElement>('.hero')
   if (!sky) return
   const line = sky.querySelector<SVGPathElement>('.circuit-light')
@@ -120,8 +127,11 @@ export function siteInteraction() {
       })
     })
   },{passive:true})
-  sky.addEventListener('pointerleave',()=>{
-    cancelAnimationFrame(frame);frame=0
+  function resetHighlights() {
+    cancelAnimationFrame(frame)
+    frame=0
     highlights.forEach(node=>node.style.transform='')
-  })
+  }
+  sky.addEventListener('pointerleave',resetHighlights)
+  watch(motionAllowed,allowed=>{ if (!allowed) resetHighlights() })
 }
