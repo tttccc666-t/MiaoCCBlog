@@ -11,7 +11,8 @@ final class Overview
     {
         $section = $data['section'] ?? '';
         $target = 0;
-        if (!in_array($section,['home','archives','tags','search','guestbook','about','post','moments','moment','page','subscribe','series','series-index'],true)) {
+        if (!in_array($section,['home','archives','tags','search','guestbook','about','post','moments','moment','page','subscribe','series','series-index','files'],true)
+            || ($section==='files' && !(new FileLinks($this->db))->available())) {
             throw new Problem('页面不存在。',404);
         }
         $this->db->limit('page-view',90,300);

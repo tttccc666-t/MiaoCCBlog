@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { LayoutGrid, Send, PanelsTopLeft, Images, FileText, Link2, SlidersHorizontal, MessagesSquare, ShieldCheck,
+import { LayoutGrid, Send, PanelsTopLeft, Images, FileText, Link2, SlidersHorizontal, MessagesSquare, ShieldCheck, FolderSync,
   FilePenLine, SquarePen, PanelTop, Trash2, Files, Clock3, Bookmark, Moon, Sun, Volume2, Sparkles, LibraryBig, BookPlus } from '@lucide/vue'
 import { play } from '../feedback'
 
@@ -10,6 +10,7 @@ export const sections = [
   {key:'moments', name:'说说管理', icon:Send},
   {key:'pages', name:'独立页面', icon:PanelsTopLeft},
   {key:'images', name:'图片库', icon:Images},
+  {key:'files', name:'文件分享', icon:FolderSync},
   {key:'messages', name:'评论与留言', icon:MessagesSquare},
   {key:'settings', name:'站点设置', icon:SlidersHorizontal, group:'设置'},
   {key:'links', name:'个人链接', icon:Link2},

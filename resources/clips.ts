@@ -46,7 +46,7 @@ function project(root:HTMLElement) {
   let text=''
   while (walker.nextNode()) {
     const node=walker.currentNode as Text
-    if (!node.length || node.parentElement?.closest('button,[hidden],[aria-hidden=true]')) continue
+    if (!node.length || node.parentElement?.closest('button,[hidden],[aria-hidden=true],[data-filetrans]')) continue
     const start=text.length
     text+=node.data
     nodes.push({node,start,end:text.length})

@@ -11,7 +11,7 @@ final class Http
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: ' . ($private ? 'no-referrer' : 'strict-origin-when-cross-origin'));
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-        header("Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'");
+        header("Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self' https://filetrans.dev/api/share/preview https://filetrans.fsgmc.dev/api/share/preview");
         if ($private) {
             header('X-Robots-Tag: noindex, nofollow, noarchive');
         }

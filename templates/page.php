@@ -1,4 +1,4 @@
-<?php use Miao\Markdown; ?>
+<?php use Miao\{FileLinks,Markdown}; ?>
 <article class="page-content">
     <?php heading($entry['title'], 'PAGE', false, true) ?>
     <?php if ($entry['cover']): ?>
@@ -9,6 +9,11 @@
     <?php if ($entry['cards']): ?>
         <div class="link-grid">
             <?php foreach ($entry['cards'] as $card): ?>
+                <?php if (FileLinks::url($card['url'])): ?>
+                    <div data-filetrans data-label="<?= h($card['title']) ?>" data-note="<?= h($card['description']) ?>">
+                        <a href="<?= h($card['url']) ?>" target="_blank" rel="noopener noreferrer"><?= h($card['title']) ?></a>
+                    </div>
+                <?php continue; endif ?>
                 <a href="<?= h($card['url']) ?>" target="_blank" rel="noopener noreferrer">
                     <?php if ($card['image']): ?>
                         <img width="48" height="48" loading="lazy" src="<?= h($card['image']) ?>" alt="">

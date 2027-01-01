@@ -28,6 +28,11 @@
 .page-content .section-head h1 {max-width:75%}
 .page-content .signal {flex:none}
 .page-content .section-code {white-space:nowrap}
+.files-intro {margin:12px 0 24px;color:var(--muted);font-size:15px}
+.file-collection {display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr))}
+.file-collection>div,.link-grid>[data-filetrans] {min-width:0}
+.file-collection .ft-card,.link-grid .ft-card {height:100%}
+.file-collection>div>a {display:inline-block;padding:15px 0;color:var(--accent)}
 .link-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:30px}
 .link-grid>a,.feed-list>div {display:flex;align-items:center;gap:16px;border:1px solid var(--line);border-radius:13px;padding:20px}
 .link-grid>a:hover {background:var(--soft);border-color:var(--aqua)}

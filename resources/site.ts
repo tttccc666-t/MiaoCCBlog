@@ -16,6 +16,9 @@ import './styles/community.css'
 import './styles/console.css'
 
 const review = document.getElementById('review-reader')
+if (!review && document.querySelector('[data-filetrans]')) {
+  import('./fileCards').then(({mountCards})=>mountCards(document))
+}
 if (review) {
   // The secret only enters a same-origin POST, never a page URL on the server or a local shelf.
   let secret=location.hash.slice(1)

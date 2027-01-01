@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { BookOpen, ClipboardCheck, FileSymlink } from '@lucide/vue'
+import { BookOpen, ClipboardCheck, FileSymlink, FolderSync } from '@lucide/vue'
+import { vFileCards } from '../fileCards'
+import { pasteShare } from './filePicker'
 import { Monitor, Smartphone, CalendarDays, Folder, Clock3, Search, History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, Code, ImagePlus, Quote, List, ListOrdered, ListChecks, X, ExternalLink, LoaderCircle } from '@lucide/vue'
 import { state, api, upload, notify, report, useChanges, dateText, articleUrl, downloadText, type Picture, type Post, type RestoredCopy } from './state'
 import { errorMessage } from '../http'
@@ -17,6 +19,8 @@ import { useAutosave } from './versions'
 const ReviewDialog=defineAsyncComponent(()=>import('./ReviewDialog.vue'))
 const PublicationCheck=defineAsyncComponent(()=>import('./PublicationCheck.vue'))
 const InternalLinks=defineAsyncComponent(()=>import('./InternalLinks.vue'))
+const FileDialog=defineAsyncComponent(()=>import('./FileDialog.vue'))
+const fileDialog=ref(false)
 const sharing=ref(false)
 const checking=ref(false)
 const linking=ref<{start:number;end:number;selected:string}>()
@@ -327,6 +331,7 @@ async function inline(file?:File) {
   }
 }
 function paste(event:ClipboardEvent) {
+  if (pasteShare(event)) {notify('已忽略分享链接附带的访问码。');return}
   const file = event.clipboardData?.files[0]
   if (file?.type.startsWith('image/')) {
     event.preventDefault()
@@ -487,6 +492,7 @@ onBeforeUnmount(() => {
             <component :is="button.icon"/>
           </button>
           <button type="button" class="icon-btn" aria-label="插入站内链接" title="插入站内链接 (Alt + L)" :disabled="busy" @click="openLinks"><FileSymlink/></button>
+          <button type="button" class="icon-btn" aria-label="插入文件分享" title="插入文件分享" :disabled="busy" @click="fileDialog=true"><FolderSync/></button>
           <input hidden ref="picker" type="file" accept="image/jpeg,image/webp,image/png" aria-label="插入正文图片" @change="inline(picker?.files?.[0])">
           <button class="icon-btn" title="上传图片" :disabled="busy" @click="picker?.click()"><ImagePlus/></button>
           <button class="icon-btn" title="从图片库插入" :disabled="busy" @click="choose=true"><Images/></button>
@@ -519,7 +525,7 @@ onBeforeUnmount(() => {
             </div>
             <img v-if="post.cover" class="article-cover" :alt="frame?.alt||''" :src="post.cover" :style="{objectPosition:frame?.position}">
           </template>
-          <div v-if="html" class="prose" v-html="html"></div>
+          <div v-if="html" class="prose" v-html="html" v-file-cards="html"></div>
           <p v-else class="muted">{{ rendering?'正在渲染…':'还没有正文' }}</p>
         </div>
       </div>
@@ -561,6 +567,7 @@ onBeforeUnmount(() => {
     </aside>
   </fieldset>
   <MediaPicker v-if="choose" @choose="selectImage" @close="choose=false"/>
+  <FileDialog v-if="fileDialog && text" :editor="text" @close="fileDialog=false"/>
   <ReviewDialog v-if="sharing" :post="post" :modified="modified" @close="sharing=false"/>
   <PublicationCheck v-if="checking" :post="post" @jump="locate" @close="checking=false"/>
   <InternalLinks v-if="linking" :post="post.id" :selected="linking.selected" @select="addLink" @close="linking=undefined"/>

@@ -10,6 +10,8 @@ use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
+use League\CommonMark\Node\Block\Paragraph;
 use League\CommonMark\Node\Inline\Text;
 use League\CommonMark\Node\Block\Document;
 use League\CommonMark\Extension\Footnote\FootnoteExtension;
@@ -42,6 +44,13 @@ final class Markdown
             $env->addEventListener(DocumentParsedEvent::class, static function (DocumentParsedEvent $event) use ($review): void {
                 $hidden = [];
                 foreach ($event->getDocument()->iterator() as $node) {
+                    // Keep normal links for feeds, scripts-off readers and private review.
+                    if (!$review && $node instanceof Link && $node->parent() instanceof Paragraph
+                        && $node->parent()->parent() instanceof Document && !$node->previous() && !$node->next()
+                        && $node->firstChild() instanceof Text && !$node->firstChild()->next()
+                        && FileLinks::url($node->getUrl()) !== null) {
+                        $node->parent()->data->set('attributes/data-filetrans', 'link');
+                    }
                     if ($review && $node instanceof Image && !preg_match('~^/media/[a-f0-9]{32}\.webp$~D',$node->getUrl())) {
                         $hidden[] = $node;
                     }

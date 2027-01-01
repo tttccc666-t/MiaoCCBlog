@@ -114,7 +114,9 @@ final class Web
         }
         $entries = new Entries($this->db);
         $hasSeries = $columns->available();
-        $more = ($hasSeries ? ['/series'=>'专栏'] : []) + $entries->navigation();
+        $files = new FileLinks($this->db);
+        $hasFiles = $files->available();
+        $more = ($hasSeries ? ['/series'=>'专栏'] : []) + ($hasFiles ? ['/files'=>'文件分享'] : []) + $entries->navigation();
         $title = $navItems[$path] ?? '';
         $entry = null;
         $section = ltrim($path,'/') ?: 'home';
@@ -176,6 +178,10 @@ final class Web
             $view = 'preview';
             $title = '限时试读';
             $canonical = '';
+        } elseif ($path === '/files' && $hasFiles) {
+            $view = 'files';
+            $title = '文件分享';
+            $list = $files->listing($page);
         } elseif ($path === '/library') {
             $view = 'library';
             $title = '我的书架';

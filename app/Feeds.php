@@ -185,6 +185,9 @@ final class Feeds
         if ($this->db->value("SELECT 1 FROM public_entries WHERE kind='moment' LIMIT 1")) {
             $entry('/moments');
         }
+        if ((new FileLinks($this->db))->available()) {
+            $entry('/files');
+        }
         if ((new Series($this->db))->available()) {
             $entry('/series');
             foreach ($this->db->run('SELECT slug,modified_at FROM public_series ORDER BY id DESC') as $item) {

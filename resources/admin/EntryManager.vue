@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { FolderSync } from '@lucide/vue'
+import { vFileCards } from '../fileCards'
+import { pasteShare } from './filePicker'
 import { ArrowDown, ArrowUp, Plus, CircleEllipsis, ChevronLeft, ExternalLink, Trash2, Link2, Images, PanelsTopLeft, MessagesSquare } from '@lucide/vue'
 import { api, dateText, notify, report, useChanges, type Picture } from './state'
 import ImageField from './ImageField.vue'
@@ -8,6 +11,8 @@ import Pager from './Pager.vue'
 import GeminiButton from './GeminiButton.vue'
 
 type Kind = 'page'|'moment'
+const FileDialog=defineAsyncComponent(()=>import('./FileDialog.vue'))
+const fileDialog=ref(false)
 interface Card { title:string; url:string; description:string; image:string }
 interface Content {
   id?:number;revision?:number;title:string;slug:string;body:string;position:number;cover:string
@@ -160,13 +165,15 @@ onMounted(()=>{
               <button :aria-pressed="preview" @click="showPreview">预览</button>
             </div>
           </div>
-          <textarea ref="text" v-show="!preview" aria-label="内容正文" v-model="content.body" :maxlength="pages?100000:5000" rows="10" placeholder="支持 Markdown 格式"></textarea>
+          <textarea ref="text" v-show="!preview" aria-label="内容正文" v-model="content.body" :maxlength="pages?100000:5000" rows="10" placeholder="支持 Markdown 格式"
+            @paste="pasteShare($event) && notify('已忽略分享链接附带的访问码。')"></textarea>
           <div v-if="preview" class="entry-preview">
-            <div v-if="rendered" class="prose" v-html="rendered"></div>
+            <div v-if="rendered" class="prose" v-html="rendered" v-file-cards="rendered"></div>
             <p class="muted" v-else>暂无正文</p>
           </div>
-          <div class="between">
+          <div class="between" style="flex-wrap:wrap">
             <button class="subtle" @click="choose=true" :disabled="preview"><Images/> 插入图片</button>
+            <button class="subtle" @click="fileDialog=true" :disabled="preview"><FolderSync/> 插入文件分享</button>
             <small class="muted">{{ content.body.length }} / {{ pages?100000:5000 }}</small>
           </div>
         </section>
@@ -199,6 +206,7 @@ onMounted(()=>{
       </section>
     </fieldset>
     <MediaPicker v-if="choose" @choose="insert" @close="choose=false"/>
+    <FileDialog v-if="fileDialog && text" :editor="text" @close="fileDialog=false"/>
   </template>
   <template v-else>
     <header class="desk-top"><h1>{{ title }}</h1>

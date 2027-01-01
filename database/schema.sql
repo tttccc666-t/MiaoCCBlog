@@ -231,3 +231,17 @@ CREATE VIEW IF NOT EXISTS active_reviews AS
     JOIN admin a ON a.id=1 AND a.version=r.admin_version
     WHERE p.deleted_at IS NULL AND r.expires_at>CAST(strftime('%s','now') AS INTEGER)
         AND (p.status='draft' OR p.published_at>CAST(strftime('%s','now') AS INTEGER));
+
+CREATE TABLE IF NOT EXISTS file_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    listed INTEGER NOT NULL DEFAULT 0 CHECK(listed IN (0,1)),
+    pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1)),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS file_links_token ON file_links(substr(url,-32));
+CREATE INDEX IF NOT EXISTS file_links_public ON file_links(listed,pinned DESC,updated_at DESC,id DESC);

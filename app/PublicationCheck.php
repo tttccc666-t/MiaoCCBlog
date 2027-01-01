@@ -207,6 +207,9 @@ final class PublicationCheck
             return $this->db->value("SELECT 1 FROM public_entries WHERE kind='moment' AND id=?",[$m[1]])
                 ? null : '说说不存在或暂未公开。';
         }
+        if ($path==='/files' && !(new FileLinks($this->db))->available()) {
+            return '文件分享页目前没有公开链接。';
+        }
         if ($path==='/guestbook' && !$this->site->config['guestbook']) {
             return '留言板当前已关闭。';
         }
