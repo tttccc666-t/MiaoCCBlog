@@ -25,6 +25,11 @@ function assets(string $entry): void
         echo '<script src="/build/' . h($bundle['file']) . '"></script>';
         return;
     }
+    // Let the browser and Vite share the same preload for this entry. Without
+    // it WebKit can request the studio bundle again on opening an editor tool.
+    if ($entry==='studio') {
+        echo '<link rel="modulepreload" href="/build/' . h($bundle['file']) . '">';
+    }
     $css = [];
     $loaded = [];
     $collect = function ($chunk) use (&$collect, $files, &$css, &$loaded) {

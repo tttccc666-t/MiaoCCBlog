@@ -91,6 +91,9 @@ export async function checkEntries({base,entry,page,button,fits}) {
     await preview.getByRole('cell',{name:'B|C'}).waitFor()
     assert.equal(await preview.locator('table th').count(),2)
     assert.equal(await preview.locator('table tr').count(),2)
+    const studio=locate('script[type=module][src*="/assets/studio-"]')
+    assert.equal(await studio.evaluate(script=>performance.getEntriesByName(script.src,'resource').length),1,
+      '打开排版工具不应再次请求后台入口')
     await body.fill('站点')
     await body.selectText()
     await body.press('Control+k')
