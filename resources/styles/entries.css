@@ -30,7 +30,7 @@
 .entry-address label span {font:14px var(--mono)}
 .studio .entry-address input {font-size:14px;width:clamp(128px,14vw,250px);background:none;box-shadow:none;padding:7px 9px 7px 2px;border:0;color:var(--copy)}
 .entry-address button {white-space:nowrap}
-.entry-composer {container:composer / inline-size;display:flex;flex-direction:column;min-width:0;flex:1}
+.entry-composer {display:flex;flex-direction:column;min-width:0;flex:1}
 .composer-nav,.composer-bar,.entry-pane-head,.composer-foot,.command-set {display:flex;align-items:center}
 .composer-nav,.entry-pane-head,.composer-foot {justify-content:space-between;gap:10px}
 .composer-nav {padding:13px var(--cell)}
@@ -147,48 +147,36 @@
 .entry-focus .entry-composer {min-height:0}
 .entry-focus .entry-panes {flex:1;min-height:180px;height:auto}
 .entry-focus .entry-timing {display:none}
-@container composer (max-width:950px) {
-  .command-set {gap:0}
-  .command-set+.command-set {padding-left:6px;margin-left:6px}
-  .command-set.command-end {margin-left:auto}
-  .composer-bar .icon-btn {width:32px}
-}
-@container composer (max-width:825px) {
-  .composer-bar :is(.cmd-block,.cmd-h3,.cmd-media,.cmd-internal) {display:none}
-}
-@container composer (max-width:680px) {
-  .composer-bar :is(.cmd-code,.cmd-table,.cmd-files,.cmd-strike) {display:none}
-  .command-set:nth-child(5) {display:none}
-  .composer-nav .actions {gap:10px}
-}
-@container composer (max-width:540px) {
-  .composer-foot .check-entry span,.composer-foot .task-progress {display:none}
-  .composer-nav {padding:10px var(--cell);gap:4px}
-  .composer-nav .segmented button {font-size:14px;padding-inline:10px}
-  .composer-nav .template-button,.composer-nav .segmented svg {display:none}
-  .composer-bar :is(.cmd-quote,.cmd-number,.cmd-bullet,.cmd-h2) {display:none}
-  .command-set:nth-child(2) {display:none}
-  .composer-bar {padding:5px 7px;justify-content:space-between}
-  .command-set+.command-set {padding:0;margin:0}
-  .command-set+.command-set::before {display:none}
-  .composer-bar .icon-btn {width:34px;height:38px}
-  .entry-composer .text-finder {padding:9px}
-  .composer-foot,.composer-foot .actions {font-size:12px;gap:6px}
-  .composer-foot .line-count,.composer-foot .actions .icon-btn {display:none}
-}
-@container composer (max-width:365px) {
-  .composer-bar .icon-btn {width:32px}
-  .composer-bar .cmd-italic {display:none}
-  .composer-nav .actions {gap:6px}
-  .composer-nav .gemini-open {font-size:13px;padding-inline:6px}
-  .composer-nav .segmented button {padding-inline:8px}
-}
-@container composer (max-width:320px) {
-  .composer-bar .finder-btn {display:none}
-  .composer-bar .icon-btn {width:31px}
-  .composer-nav .gemini-open svg {display:none}
-  .composer-nav .segmented button {padding-inline:7px}
-}
+:where(.composer-max-950) .command-set {gap:0}
+:where(.composer-max-950) .command-set+.command-set {padding-left:6px;margin-left:6px}
+:where(.composer-max-950) .command-set.command-end {margin-left:auto}
+:where(.composer-max-950) .composer-bar .icon-btn {width:32px}
+:where(.composer-max-825) .composer-bar :is(.cmd-block,.cmd-h3,.cmd-media,.cmd-internal) {display:none}
+:where(.composer-max-680) .composer-bar :is(.cmd-code,.cmd-table,.cmd-files,.cmd-strike) {display:none}
+:where(.composer-max-680) .command-set:nth-child(5) {display:none}
+:where(.composer-max-680) .composer-nav .actions {gap:10px}
+:where(.composer-max-540) .composer-foot .check-entry span,:where(.composer-max-540) .composer-foot .task-progress {display:none}
+:where(.composer-max-540) .composer-nav {padding:10px var(--cell);gap:4px}
+:where(.composer-max-540) .composer-nav .segmented button {font-size:14px;padding-inline:10px}
+:where(.composer-max-540) .composer-nav .template-button,:where(.composer-max-540) .composer-nav .segmented svg {display:none}
+:where(.composer-max-540) .composer-bar :is(.cmd-quote,.cmd-number,.cmd-bullet,.cmd-h2) {display:none}
+:where(.composer-max-540) .command-set:nth-child(2) {display:none}
+:where(.composer-max-540) .composer-bar {padding:5px 7px;justify-content:space-between}
+:where(.composer-max-540) .command-set+.command-set {padding:0;margin:0}
+:where(.composer-max-540) .command-set+.command-set::before {display:none}
+:where(.composer-max-540) .composer-bar .icon-btn {width:34px;height:38px}
+.entry-composer:where(.composer-max-540) .text-finder {padding:9px}
+:where(.composer-max-540) .composer-foot,:where(.composer-max-540) .composer-foot .actions {font-size:12px;gap:6px}
+:where(.composer-max-540) .composer-foot .line-count,:where(.composer-max-540) .composer-foot .actions .icon-btn {display:none}
+:where(.composer-max-365) .composer-bar .icon-btn {width:32px}
+:where(.composer-max-365) .composer-bar .cmd-italic {display:none}
+:where(.composer-max-365) .composer-nav .actions {gap:6px}
+:where(.composer-max-365) .composer-nav .gemini-open {font-size:13px;padding-inline:6px}
+:where(.composer-max-365) .composer-nav .segmented button {padding-inline:8px}
+:where(.composer-max-320) .composer-bar .finder-btn {display:none}
+:where(.composer-max-320) .composer-bar .icon-btn {width:31px}
+:where(.composer-max-320) .composer-nav .gemini-open svg {display:none}
+:where(.composer-max-320) .composer-nav .segmented button {padding-inline:7px}
 @media(max-width:820px) {
   .entry-details {grid-template-columns:minmax(0,1fr)}
   .entry-details .image-field {max-width:390px}

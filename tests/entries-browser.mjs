@@ -7,6 +7,17 @@ export async function checkEntries({base,entry,page,button,fits}) {
   const label=name=>page.getByLabel(name,{exact:true})
   const body=label('内容正文')
   const preview=locate('.entry-preview-pane')
+  const canResume=async editor=>{
+    await editor.page().locator('.entry-history').waitFor({state:'detached'})
+    // A recovered textarea can hold text even if the browser collapsed its
+    // entire layout. Require a visible, focused writing area after the dialog.
+    const state=await editor.evaluate(el=>({
+      focused:document.activeElement===el,width:el.clientWidth,height:el.clientHeight,
+      mode:el.closest('.entry-composer')?.className,editable:!el.disabled && !el.readOnly,
+    }))
+    assert(state.focused && state.editable && state.width>=150 && state.height>=120,
+      '恢复后应可直接继续输入 '+JSON.stringify(state))
+  }
   const waitSave=()=>page.waitForResponse(r=>r.url().endsWith('/api/entry-save') && r.ok())
   const confirmed=()=>page.once('dialog',d=>d.accept())
   const clip=async(target,text)=>target.evaluate((el,value)=>{
@@ -165,12 +176,14 @@ export async function checkEntries({base,entry,page,button,fits}) {
     await locate('.history-copy pre ins').first().waitFor()
     await button('载入编辑器').click()
     assert.equal(await body.inputValue(),'暂存内容在首页不可见')
+    await canResume(body)
     await body.fill('更新后的公开说说')
     await Promise.all([waitSave(),button('更新说说').click()])
     await button('暂存与历史版本').click()
     await locate('.revision button').first().click()
     await button('仅载入正文').click()
     assert.match(await body.inputValue(),/说说的首次保存/)
+    await canResume(body)
     assert((await (await guest.request.get(base+momentUrl)).text()).includes('更新后的公开说说'))
     await body.fill('更新后的公开说说')
     await button('返回列表').click()
@@ -267,6 +280,7 @@ export async function checkEntries({base,entry,page,button,fits}) {
       await other.locator('.history-copy pre ins').first().waitFor()
       await other.getByRole('button',{name:'载入编辑器'}).click()
       assert.equal(await otherBody.inputValue(),'保留这个窗口的另一版')
+      await canResume(otherBody)
       const finished=other.waitForResponse(r=>r.url().endsWith('/api/entry-save') && r.ok())
       await other.getByRole('button',{name:'保存草稿'}).click()
       await finished

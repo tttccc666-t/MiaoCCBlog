@@ -33,7 +33,12 @@ const fileInput=ref<HTMLInputElement>()
 const {current,apply,travel,draft,beforeInput,readSelection,selection,canUndo,canRedo,setCaret,measureCaret}=useEntryBuffer(body,text,limit)
 const {pending,dragging,insertImage,paste,choose,drop,drag,exportFile}=useEntryFiles(()=>props.entry,value=>emit('working',value),current,apply)
 const linked=ref(true)
-const wide=ref(false)
+// Use the same measured width for panes and toolbars. A size containment
+// boundary around this editor can leave its entire subtree at zero height
+// when a modal opens during layout (notably Chromium 158 on draft recovery).
+const width=ref(0)
+const wide=computed(()=>width.value>=790)
+const toolbarSize=computed(()=>[950,825,680,540,365,320].filter(n=>width.value<=n).map(n=>'composer-max-'+n))
 type Mode='edit'|'split'|'preview'
 const mode=ref<Mode>('edit')
 const modes=[{id:'edit',title:'编辑',icon:FilePenLine},{id:'split',title:'分栏',icon:Columns2},{id:'preview',title:'预览',icon:Eye}] as const
@@ -193,21 +198,30 @@ function runShortcut(e:KeyboardEvent) {
   }
 }
 let observer:ResizeObserver
+let resizeFrame=0
+function resize(widthPx:number) {
+  const before=wide.value
+  width.value=widthPx
+  if (wide.value!==before && mode.value!=='preview') mode.value=wide.value && splitPref?'split':'edit'
+  nextTick(sync)
+}
 onMounted(()=>{
+  resize(container.value!.getBoundingClientRect().width)
+  // Changing tools can change the observed height. Apply their layout in the
+  // next frame, outside the observer callback, including after a phone rotation.
   observer=new ResizeObserver(([box])=>{
-    if (slash.value) placeSlash()
-    const canSplit=box.contentRect.width>=790
-    if (wide.value===canSplit) return
-    wide.value=canSplit
-    if (mode.value!=='preview') mode.value=canSplit && splitPref?'split':'edit'
-    nextTick(sync)
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame=requestAnimationFrame(()=>resize(box.contentRect.width))
   })
   observer.observe(container.value!)
 })
-onBeforeUnmount(()=>observer?.disconnect())
+onBeforeUnmount(()=>{
+  observer?.disconnect()
+  cancelAnimationFrame(resizeFrame)
+})
 </script>
 <template>
-  <div ref="container" class="entry-composer" :class="'mode-'+mode" @keydown="runShortcut">
+  <div ref="container" class="entry-composer" :class="['mode-'+mode,toolbarSize]" @keydown="runShortcut">
     <div class="composer-nav">
       <div class="segmented" aria-label="编辑视图" role="group">
         <template v-for="view in modes" :key="view.id">
