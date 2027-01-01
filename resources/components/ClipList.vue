@@ -39,7 +39,8 @@ function modify(item:Clip,remove=false) {
 function canLeave() {
   return !editing.value || memo.value===editing.value.memo || confirm('要放弃正在编辑的笔记吗？')
 }
-defineExpose({canLeave})
+const dirty=computed(()=>!!editing.value && memo.value!==editing.value.memo)
+defineExpose({canLeave,dirty})
 </script>
 <template>
   <div class="journal">

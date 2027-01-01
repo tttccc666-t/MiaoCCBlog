@@ -1,5 +1,5 @@
 <?php
-use Miao\{Art,Input};
+use Miao\{Art,Input,Series};
 $logo = $config['logo'] ?: Art::path('avatar');
 $banner = $config['banner'] ?: Art::path('day');
 $night = $config['nightBanner'] ?: Art::path('night');
@@ -24,6 +24,9 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <meta property="og:site_name" content="<?= h($config['name']) ?>">
     <meta property="og:image" content="<?= h($site->base . $picture) ?>">
     <meta name="twitter:card" content="summary_large_image">
+    <?php if ($channel = $series ?? $membership): ?>
+        <link rel="alternate" type="application/rss+xml" title="<?= h($channel['title']) ?> · 专栏 RSS" href="<?= h(Series::path($channel['slug'])) ?>/feed.xml">
+    <?php endif ?>
     <link rel="alternate" type="application/rss+xml" title="<?= h($config['name']) ?> RSS" href="/feed.xml">
     <link rel="alternate" type="application/atom+xml" title="<?= h($config['name']) ?> Atom" href="/atom.xml">
     <link rel="alternate" type="application/feed+json" title="<?= h($config['name']) ?> JSON Feed" href="/feed.json">
@@ -41,12 +44,12 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <?php assets('theme'); assets('site') ?>
 </head>
 <body class="<?= $home ? 'home' : 'inner' ?>"<?php if ($config['analytics'] && !in_array($view,['missing','library'],true)): ?>
- data-section="<?= h($section) ?>" data-target="<?= $article['id'] ?? $entry['id'] ?? 0 ?>"<?php endif ?>>
+ data-section="<?= h($section) ?>" data-target="<?= $article['id'] ?? $entry['id'] ?? $series['id'] ?? 0 ?>"<?php endif ?>>
 <a href="#main" class="skip">跳至正文</a>
 <header class="sky <?= $home ? ($longProfile ? 'hero expanded' : 'hero') : 'mast' ?>">
     <?php if ($home): ?>
         <div class="hero-visual <?= $config['banner'] ? 'custom-day' : '' ?> <?= $config['nightBanner'] ? 'custom-night' : '' ?>"
-             style="--day:url('<?= h($banner) ?>');--night:url('<?= h($night) ?>');--day-pos:<?= h($frames[$banner]['position'] ?? 'center') ?>;--night-pos:<?= h($frames[$night]['position'] ?? 'center') ?>" role="img" aria-label="<?= $config['banner'] ? '首页插画' : '猫耳初音未来' ?>"></div>
+             style="--day:url('<?= h($banner) ?>');--night:url('<?= h($night) ?>');--day-pos:<?= h($frames[$banner]['position'] ?? 'center') ?>;--night-pos:<?= h($frames[$night]['position'] ?? 'center') ?>" role="img" aria-label="<?= !$config['banner'] && Art::cached('day') ? '猫耳初音未来' : '首页横幅' ?>"></div>
         <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i>
             <svg class="circuit" viewBox="0 0 286 25" fill="none" aria-hidden="true">
                 <path d="M1 24L22 3H144L158 17H267" stroke="currentColor" stroke-width="1.5"/>
@@ -76,8 +79,8 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
                 </details>
             <?php endif ?>
         </nav>
-        <div id="site-tools"<?php if ($article || $entry): ?>
-             data-kind="<?= h($section) ?>" data-id="<?= (int)($article['id'] ?? $entry['id']) ?>"<?php endif ?>
+        <div id="site-tools"<?php if ($article || $entry || $series): ?>
+             data-kind="<?= h($section) ?>" data-id="<?= (int)($article['id'] ?? $entry['id'] ?? $series['id']) ?>"<?php endif ?>
              data-nav="<?= h(Input::json($navItems + $more + ['/library'=>'我的书架','/subscribe'=>'订阅博客'])) ?>" data-active="<?= h($nav) ?>">
             <a class="nav-tool" href="/search" aria-label="搜索文章"><?= glyph('search') ?></a>
         </div>
@@ -108,7 +111,7 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
 </main>
 <footer class="footer wrap">
     <span>© <?= date('Y') ?> <?= h($config['name']) ?> · <?= h($config['author']) ?></span>
-    <a href="/about#credits" aria-label="插画署名" title="插画署名">
+    <a href="/about#credits" aria-label="开源与署名" title="开源与署名">
         <svg viewBox="0 0 13 11" aria-hidden="true"><path fill="#fe5085" d="M2 0H5V1H8V0H11V1H12V2H13V5H12V6H11V7H10V8H9V9H8V10H7V11H6V10H5V9H4V8H3V7H2V6H1V5H0V2H1V1H2Z"/><path fill="#ffacc5" d="M2 2H4V3H3V4H2Z"/></svg>
     </a>
     <?php if ($config['footer']): ?><span><?= h($config['footer']) ?></span><?php endif ?>

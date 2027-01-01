@@ -32,6 +32,7 @@ export function visitsPath(values:number[], max:number) {
 const columns:Record<string,string>={
   home:'首页',archives:'归档',tags:'标签',search:'搜索',guestbook:'留言板',about:'关于',
   post:'文章',moments:'说说列表',moment:'单条说说',page:'独立页面',subscribe:'订阅',
+  'series-index':'专栏列表',series:'专栏',
 }
 export function visitsCSV({days,detail}:Visits) {
   const rows=[['日期','总浏览量',...Object.values(columns)].join(',')]

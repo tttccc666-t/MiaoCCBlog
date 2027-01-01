@@ -1,9 +1,9 @@
 <?php use Miao\Posts; ?>
 <?php heading('归档', 'ARCHIVE', true, true) ?>
 <?php if (!$list['items']): ?>
-    <?php emptyView('还没有文章，猫耳初音正在等稿', $config['guestbook']) ?>
+    <?php emptyView(noPosts(), $config['guestbook']) ?>
 <?php else: ?>
-    <p class="archive-count">共 <?= $list['total'] ?> 篇文章，按发布时间排序。</p>
+    <p class="archive-count">共 <?= $list['total'] ?> 篇文章，按发布时间排序。<?php if ($hasSeries): ?> <a class="series-archive" href="/series">按专栏阅读 <?= glyph('arrowright') ?></a><?php endif ?></p>
     <div class="timeline">
         <?php $year = ''; foreach ($list['items'] as $entry): ?>
             <?php $stamp = date('Y', $entry['published_at']); if ($year !== $stamp): $year = $stamp; ?>

@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
 import ClipList from './ClipList.vue'
 import { clips } from '../clips'
 import { play } from '../feedback'
-import { Quote, Bookmark, Clock3, Pause, Play, Trash2, Search, ArrowUpRight, BookOpen } from '@lucide/vue'
+import { ArrowLeftRight, Quote, Bookmark, Clock3, Pause, Play, Trash2, Search, ArrowUpRight, BookOpen } from '@lucide/vue'
 import { books, writeBooks, removeBook, tracking, setTracking, type Book, type Shelf } from '../shelf'
 
+const ShelfTransfer=defineAsyncComponent(()=>import('./ShelfTransfer.vue'))
+const migration=ref(false)
+function openTransfer() {
+  if (list.value?.dirty) {error.value='请先保存或取消正在编辑的笔记。';return}
+  error.value=''
+  migration.value=true
+}
 const tabs = {saved:'收藏', recent:'最近阅读',clips:'摘录'}
 const journal=ref(clips())
 const list=ref<InstanceType<typeof ClipList>>()
@@ -21,6 +28,7 @@ const href = (item: Book) => '/post/' + encodeURIComponent(item.slug)
 const date = (item: Book) => new Date(item.time).toLocaleDateString('zh-CN')
 const progress = (item: Book) => recent.value.find(row => row.id === item.id)?.progress || 0
 function refresh() {
+  error.value=''
   journal.value=clips()
   saved.value = books('saved')
   recent.value = books('recent')
@@ -30,6 +38,7 @@ function switchTab(tab: Shelf|'clips') {
   if (selected.value===tab || list.value?.canLeave()===false) return
   void play('tap')
   selected.value = tab
+  error.value = ''
   term.value = ''
   history.replaceState(null, '', '#' + tab)
 }
@@ -60,7 +69,12 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <p class="guest-lead">收藏、摘录和最近 60 篇文章的阅读进度仅保存在当前浏览器。</p>
+  <div class="shelf-intro">
+    <p class="guest-lead">收藏、摘录和最近 60 篇文章的阅读进度仅保存在当前浏览器。</p>
+    <button class="migrate" type="button" aria-haspopup="dialog" @click="openTransfer"><ArrowLeftRight/>迁移书架</button>
+  </div>
+  <ShelfTransfer v-if="migration" @updated="refresh" @close="migration=false"/>
+  <p v-if="error" role="alert" class="error">{{ error }}</p>
   <div class="shelf-bar">
     <button v-for="(label,key) in tabs" :key="key" :aria-pressed="key===selected" @click="switchTab(key)">
       <Bookmark v-if="key==='saved'"/><Quote v-else-if="key==='clips'"/><Clock3 v-else/>{{ label }} <span>{{ key==='clips'?journal.length:key==='saved'?saved.length:recent.length }}</span>
@@ -71,7 +85,6 @@ onBeforeUnmount(() => {
   </div>
   <ClipList v-if="selected==='clips'" ref="list" :rows="journal" @updated="refresh"/>
   <template v-else>
-  <p v-if="error" role="alert" class="error">{{ error }}</p>
   <div v-if="collection.length" class="shelf-filter">
     <label><Search/><input v-model="term" placeholder="按标题或分类筛选" type="search" aria-label="筛选书架"></label>
     <button @click="clear"><Trash2/>清空{{ tabs[selected] }}</button>

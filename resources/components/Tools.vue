@@ -28,6 +28,7 @@ const emptyHome=home && !!document.querySelector('#posts .empty-view .empty-link
 // Use only public content identifiers. The browser keeps the fragment across /me's redirect.
 const {kind,id}=document.getElementById('site-tools')!.dataset
 const editing=kind==='post'?{label:'编辑本文',route:'edit'}:
+  kind==='series'?{label:'编辑专栏',route:'series'}:
   kind==='moment'?{label:'编辑说说',route:'moments'}:
   kind==='page'?{label:'编辑页面',route:'pages'}:null
 const shortcut=editing && id && /^[1-9]\d*$/.test(id)
@@ -132,7 +133,7 @@ onBeforeUnmount(() => {
       <div v-else class="finder">
         <form @submit.prevent="submit">
           <Search/>
-          <input ref="search" v-model="term" type="search" placeholder="搜索文章、标签、说说和页面" maxlength="80"
+          <input ref="search" v-model="term" type="search" placeholder="搜索文章、专栏、标签、说说和页面" maxlength="80"
             autocomplete="off" aria-label="搜索关键词" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
           <button type="button" aria-label="关闭搜索" @click="panel?.close()"><X/></button>
         </form>

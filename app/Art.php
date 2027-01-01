@@ -13,9 +13,19 @@ final class Art
         'avatar' => ['146010626', '野良猫が来た！', 'りょくちゃゆ', 'vertical', '站点图标'],
     ];
 
-    public static function path(string $key): string
+    private static function artwork(string $key): string
     {
         return '/art/' . self::WORKS[$key][0] . '.webp';
+    }
+
+    public static function cached(string $key): bool
+    {
+        return is_file(Database::directory() . self::artwork($key));
+    }
+
+    public static function path(string $key): string
+    {
+        return self::cached($key) ? self::artwork($key) : '/art/signal-' . $key . '.svg';
     }
 
     public static function source(string $key): string
@@ -50,23 +60,27 @@ final class Art
                 (@getimagesizefromstring($data)[2] ?? null) !== IMAGETYPE_WEBP) {
                 throw new \RuntimeException("无法缓存作品 #$id");
             }
-            $dest = $db->dir . self::path($key);
+            $dest = $db->dir . self::artwork($key);
             if (file_put_contents("$dest.part", $data, LOCK_EX) !== strlen($data) || !rename("$dest.part", $dest)) {
                 throw new \RuntimeException("无法写入作品 #$id");
             }
-            echo self::path($key) . ' ' . strlen($data) . " B\n";
+            echo self::artwork($key) . ' ' . strlen($data) . " B\n";
         }
     }
 
     public static function serve(Database $db, string $path): never
     {
         foreach (self::WORKS as $key => $_) {
-            if (self::path($key) !== $path) {
+            $asset = self::artwork($key);
+            $fallback = '/art/signal-' . $key . '.svg';
+            if ($path !== $asset && $path !== $fallback) {
                 continue;
             }
-            $file = $db->dir . $path;
-            if (!is_file($file)) {
-                header('Location: ' . self::source($key), true, 302);
+            $file = $db->dir . $asset;
+            if ($path === $fallback || !is_file($file)) {
+                header('Content-Type: image/svg+xml; charset=utf-8');
+                header('Cache-Control: public, max-age=3600');
+                require dirname(__DIR__).'/templates/signal.php';
                 exit;
             }
             header('Content-Type: image/webp');

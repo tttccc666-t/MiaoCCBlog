@@ -93,6 +93,10 @@ try {
             && $body['store']===false && !isset($body['tools']) && count($body['contents'])===1,'Bounded context for '.$task);
         expect(isset($body['generationConfig']['responseFormat'])===($task==='publish'),'Structured output only for publishing');
     }
+    $summary = $writer->build(['kind'=>'series','task'=>'polish']+$ctx,'');
+    expect(str_contains($summary['systemInstruction']['parts'][0]['text'],'专栏简介（300 字以内）')
+        && str_contains($summary['contents'][0]['parts'][0]['text'],'原稿'),'Series summary can be polished without additional content');
+    failure(fn()=>$writer->build(['task'=>'publish','kind'=>'series']+$ctx,''));
     $none = $writer->build(['scope'=>'none','task'=>'chat','history'=>[['prompt'=>'早先','answer'=>'上文回复']]]+$ctx,'');
     expect(!str_contains(Input::json($none),'原稿') && str_contains(Input::json($none),'上文回复'),'Explicit history without document');
     expect(!str_contains(Input::json(GeminiPrompt::test()),'原稿'),'Probe has no draft');

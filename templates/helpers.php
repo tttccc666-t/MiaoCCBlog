@@ -115,6 +115,11 @@ function pageLinks(array $list, string $path, array $params = [], string $anchor
     echo '</nav>';
 }
 
+function noPosts(): string
+{
+    return Art::cached('rest') ? '还没有文章，猫耳初音正在等稿' : '还没有发布文章。';
+}
+
 function emptyView(string $text, bool $guestbook = false, bool $showLink = true): void
 {
     $peaks = [2,4,7,11,16,10,6,11,19,32,54,76,49,28,14,7,5,9,15,8,5,3,2];
@@ -126,9 +131,13 @@ function emptyView(string $text, bool $guestbook = false, bool $showLink = true)
                     <?php foreach ($peaks as $v): ?><i style="height:<?= $v ?>%"></i><?php endforeach ?>
                 </span>
             <?php endforeach ?>
+            <?php if (Art::cached('rest')): ?>
             <a class="sleep-art" href="<?= Art::link('rest') ?>" target="_blank" rel="noopener noreferrer" title="みくにゃん · Meloha">
                 <img src="<?= Art::path('rest') ?>" width="2244" height="1602" alt="Meloha 的插画《みくにゃん》，打盹的猫耳初音">
             </a>
+            <?php else: ?>
+            <span class="sleep-art"><img src="<?= Art::path('rest') ?>" width="420" height="300" alt=""></span>
+            <?php endif ?>
         </div>
         <p><?= h($text) ?></p>
         <?php if ($showLink): ?>

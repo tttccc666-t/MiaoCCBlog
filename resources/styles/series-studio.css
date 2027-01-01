@@ -1,0 +1,43 @@
+.series-query {max-width:260px}
+.book-export {gap:14px}
+.series-create {display:flex;gap:10px}
+.series-create button {flex:none}
+.post-series select {text-overflow:ellipsis}
+.order-editor>.between {flex-wrap:wrap}
+.order-editor h2 small {font-size:14px;font-weight:500;color:var(--muted)}
+.order-editor .muted {margin:12px 0 0}
+.order-live {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.order-editor ol {margin-top:18px;padding:0;list-style:none}
+.order-editor li {display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:15px 0}
+.order-editor li.moving {opacity:.6}
+.order-editor li.over {border-color:var(--accent);background:var(--wash)}
+.order-editor .actions {gap:2px;color:var(--muted)}
+.order-grip {cursor:grab;color:var(--muted);padding-block:9px;user-select:none}
+.order-grip svg {pointer-events:none}
+.order-no {font-size:14px;color:var(--muted);min-width:22px}
+.chapter-label {min-width:0;flex:1;overflow-wrap:anywhere;font-weight:600}
+.chapter-label a:hover {color:var(--accent)}
+.chapter-label small {display:block;font-weight:400;font-size:13px;margin-top:4px;color:var(--muted)}
+.chapter-label small.success {color:var(--accent)}
+.write-chapter {display:inline-block;margin-top:18px}
+.chapter-dialog {width:min(590px,93vw)}
+.chapter-dialog>div {padding:var(--cell);display:flex;flex-direction:column;gap:16px;max-height:87dvh}
+.chapter-choices {overflow:auto;overscroll-behavior:contain;min-height:80px}
+.chapter-choices p {margin-block:15px}
+.chapter-choices button[aria-pressed] {display:flex;gap:12px;align-items:center;width:100%;padding:15px 8px;text-align:left;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.chapter-choices button:focus-visible {outline-offset:-3px}
+.chapter-choices button:not(:disabled):hover {background:var(--soft)}
+.chapter-choices button[aria-pressed=true] {color:var(--accent)}
+.chapter-choices button:disabled,.order-editor button:disabled {cursor:default}
+.chapter-choices .status {margin-left:auto;flex-shrink:0}
+.chapter-tick {width:19px;height:19px;flex:none;border-radius:5px;border:1px solid var(--edge);display:grid;place-items:center}
+.chapter-choices [aria-pressed=true] .chapter-tick {background:var(--primary);color:white}
+.chapter-tick svg {max-width:15px;max-height:15px}
+@media (max-width:640px) {
+  .series-query {max-width:none}
+  .order-editor li {gap:6px}
+  .order-editor .actions {gap:0}
+  .order-grip,.drag-tip {display:none}
+  .order-editor .icon-btn {width:33px}
+  .chapter-dialog>div {gap:12px}
+}

@@ -12,9 +12,21 @@ final class Database
     public readonly PDO $pdo;
     public readonly string $dir;
 
+    public static function directory(): string
+    {
+        return getenv('MIAO_STORAGE') ?: dirname(__DIR__) . '/storage';
+    }
+
+    public static function outsidePublic(string $dir): bool
+    {
+        $actual = realpath($dir);
+        $public = realpath(dirname(__DIR__).'/public');
+        return $actual!==false && $public!==false && !str_starts_with($actual.DIRECTORY_SEPARATOR,$public.DIRECTORY_SEPARATOR);
+    }
+
     public function __construct(?string $directory = null, bool $install = false)
     {
-        $this->dir = $directory ?: (getenv('MIAO_STORAGE') ?: dirname(__DIR__) . '/storage');
+        $this->dir = $directory ?: self::directory();
         $file = $this->dir . '/blog.sqlite';
         if ($install) {
             foreach (['', '/sessions', '/media'] as $sub) {
@@ -24,6 +36,9 @@ final class Database
             }
         } elseif (!is_file($file)) {
             throw new \RuntimeException('请先通过命令行初始化博客');
+        }
+        if (!self::outsidePublic($this->dir)) {
+            throw new \RuntimeException('请将数据目录设置在 public 之外。');
         }
         $this->pdo = new PDO('sqlite:' . $file, null, null, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

@@ -20,7 +20,7 @@ export interface Result {
   model:string
   tokens:number
 }
-export type Kind = 'post'|'moment'|'page'|'about'|'notice'|'description'|'tagline'|'reply'|'alt'
+export type Kind = 'post'|'moment'|'page'|'about'|'notice'|'series'|'description'|'tagline'|'reply'|'alt'
 export type Scope = 'none'|'selection'|'body'
 export type Caret = {start:number; end:number}
 export interface Target {
@@ -34,7 +34,7 @@ export interface Target {
   label?:string
 }
 export const limits:Record<Kind,number>={
-  post:150000,moment:5000,page:100000,about:20000,description:200,tagline:80,notice:180,reply:3000,alt:200,
+  post:150000,moment:5000,page:100000,about:20000,series:300,description:200,tagline:80,notice:180,reply:3000,alt:200,
 }
 export function size(text:string) { return Array.from(text).length }
 export function fields(post:Post):PublishFields {

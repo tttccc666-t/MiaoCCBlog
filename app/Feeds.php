@@ -18,23 +18,34 @@ final class Feeds
         return $xml;
     }
 
-    public function rss(): string
+    public function rss(?int $seriesId = null): string
     {
+        $series = null;
+        if ($seriesId !== null) {
+            $series = $this->db->row('SELECT * FROM public_series WHERE id=?',[$seriesId])
+                ?? throw new Problem('专栏不存在。',404);
+        }
+        $base = $this->site->base;
+        $path = $series ? Series::path($series['slug']) : '';
         $xml = $this->document();
         $xml->startElement('rss');
         $xml->writeAttribute('version', '2.0');
         $xml->writeAttribute('xmlns:atom', 'http://www.w3.org/2005/Atom');
         $xml->startElement('channel');
-        $xml->writeElement('title', $this->site->config['name'] . ' · ' . $this->site->config['author']);
-        $xml->writeElement('link', $this->site->base . '/');
-        $xml->writeElement('description', $this->site->config['description'] ?: $this->site->config['name']);
+        $xml->writeElement('title', $this->site->config['name'] . ' · ' . ($series['title'] ?? $this->site->config['author']));
+        $xml->writeElement('link', $base . ($path ?: '/'));
+        $xml->writeElement('description', ($series['summary'] ?? $this->site->config['description'])
+            ?: ($series['title'] ?? $this->site->config['name']));
         $xml->writeElement('language', 'zh-CN');
         $xml->startElement('atom:link');
-        $xml->writeAttribute('href', $this->site->base . '/feed.xml');
+        $xml->writeAttribute('href', $base . $path . '/feed.xml');
         $xml->writeAttribute('rel','self');
         $xml->writeAttribute('type','application/rss+xml');
         $xml->endElement();
-        foreach ($this->recent() as $post) {
+        $posts = $series ? $this->db->rows('SELECT p.* FROM published_posts p
+            JOIN series_posts c ON c.post_id=p.id JOIN public_series s ON s.id=c.series_id
+            WHERE s.id=? ORDER BY p.published_at DESC,p.id DESC LIMIT 30',[$seriesId]) : $this->recent();
+        foreach ($posts as $post) {
             $url = $this->site->base . Posts::path($post['slug']);
             $xml->startElement('item');
             $xml->writeElement('title', $post['title']);
@@ -145,6 +156,12 @@ final class Feeds
         }
         if ($this->db->value("SELECT 1 FROM public_entries WHERE kind='moment' LIMIT 1")) {
             $entry('/moments');
+        }
+        if ((new Series($this->db))->available()) {
+            $entry('/series');
+            foreach ($this->db->run('SELECT slug,modified_at FROM public_series ORDER BY id DESC') as $item) {
+                $entry(Series::path($item['slug']),$item['modified_at']);
+            }
         }
         foreach ($this->db->run('SELECT id,kind,slug,updated_at FROM public_entries ORDER BY id DESC') as $item) {
             $entry(Entries::path($item), $item['updated_at']);

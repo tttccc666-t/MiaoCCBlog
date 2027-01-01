@@ -11,6 +11,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { checkInstallation } from './installation.mjs'
+import { checkTransfer } from './transfer-browser.mjs'
+import { checkSeries } from './series-browser.mjs'
 import { checkGemini } from './gemini-browser.mjs'
 
 const cwd=fileURLToPath(new URL('..',import.meta.url))
@@ -40,6 +43,7 @@ async function installation() {
 }
 
 try {
+  checkInstallation({php,cwd,env})
   const {base,entry,user,pass}=await installation()
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',headless:true})
   const context=await browser.newContext({viewport:{width:1536,height:1024},locale:'zh-CN',reducedMotion:'no-preference'})
@@ -197,6 +201,8 @@ try {
   await page.getByRole('switch',{name:'在此浏览器记住入口'}).click()
   await waitFor('.account-stack button.switch[aria-checked="false"]')
   await alias(404)
+  await checkSeries({base,entry,page,browser,button,link,fits,errors})
+  await checkTransfer({page,base,browser,button,errors})
   assert.deepEqual(errors,[])
   console.log('隔离浏览器测试通过。')
 } finally {

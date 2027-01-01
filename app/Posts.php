@@ -106,14 +106,19 @@ final class Posts
         if ($search !== '') {
             $where .= ' AND (instr(lower(title),lower(?1)) OR instr(lower(category),lower(?1))
                 OR instr(lower(slug),lower(?1)) OR EXISTS(SELECT 1 FROM post_tags t
-                    WHERE t.post_id=p.id AND instr(lower(t.tag),lower(?1))))';
+                    WHERE t.post_id=p.id AND instr(lower(t.tag),lower(?1))) OR EXISTS (
+                    SELECT 1 FROM series_posts c JOIN series s ON s.id=c.series_id
+                    WHERE c.post_id=p.id AND s.deleted_at IS NULL AND instr(lower(s.title),lower(?1))))';
             $params = [$search];
         }
         $total = $this->db->value("SELECT count(*) FROM posts p WHERE $where", $params);
         $offset = ($page-1) * 15;
         $items = $this->db->rows("SELECT id,slug,title,category,cover,updated_at,deleted_at,status,pinned,
             published_at,revision,(SELECT COUNT(*) FROM likes WHERE post_id=p.id) AS likes,
-            (SELECT COUNT(*) FROM messages WHERE post_id=p.id) AS comments
+            (SELECT COUNT(*) FROM messages WHERE post_id=p.id) AS comments,
+            coalesce((SELECT series_id FROM series_posts WHERE post_id=p.id),0) AS series_id,
+            (SELECT s.title FROM series_posts c JOIN series s ON s.id=c.series_id
+                WHERE c.post_id=p.id AND s.deleted_at IS NULL) AS series_title
             FROM posts p WHERE $where ORDER BY updated_at DESC,id DESC LIMIT 15 OFFSET $offset", $params);
         return compact('items', 'counts', 'page', 'total');
     }
@@ -125,6 +130,7 @@ final class Posts
             throw new Problem('文章不存在或已在回收站。', 404);
         }
         $post['tags'] = $this->tags($id);
+        $post['series_id'] = (int)$this->db->value('SELECT series_id FROM series_posts WHERE post_id=?',[$id]);
         $post['pinned'] = (bool)$post['pinned'];
         $post['comments_enabled'] = (bool)$post['comments_enabled'];
         return $post;
@@ -197,6 +203,9 @@ final class Posts
             foreach ($tags as $tag) {
                 $this->db->run('INSERT OR IGNORE INTO post_tags(post_id,tag) VALUES(?,?)', [$id, $tag]);
             }
+            if (isset($data['seriesChange'])) {
+                (new Series($this->db))->assign($id,$data['seriesChange']);
+            }
             return $this->edit($id);
         });
     }
@@ -209,11 +218,12 @@ final class Posts
         if (!is_array($items) || !array_is_list($items) || !$items || count($items)>15) {
             throw new Problem('请选择本页的 1 至 15 篇文章。');
         }
-        if (!in_array($action, ['trash','restore','draft','category','comments-on','comments-off'], true)) {
+        if (!in_array($action, ['trash','restore','draft','category','series','comments-on','comments-off'], true)) {
             throw new Problem('无法执行此批量操作。');
         }
         $category = $action==='category' ? Input::text($data['category'] ?? '',32,'分类',true) : null;
         $selection = [];
+        $changes = [];
         foreach ($items as $item) {
             $id = $item['id'] ?? null;
             $revision = $item['revision'] ?? null;
@@ -221,8 +231,11 @@ final class Posts
                 throw new Problem('选择无效，请刷新文章列表后重试。');
             }
             $selection[$id] = $revision;
+            if ($action==='series') {
+                $changes[$id] = Series::change(['from'=>$item['series_id'] ?? null,'to'=>$data['series_id'] ?? null]);
+            }
         }
-        return $this->db->write(function () use ($selection, $action, $category) {
+        return $this->db->write(function () use ($selection, $action, $category, $changes) {
             $writing = new Writing($this->db);
             foreach ($selection as $id=>$revision) {
                 if (in_array($action, ['trash','restore','draft'], true)) {
@@ -232,6 +245,10 @@ final class Posts
                 $old = $this->edit($id);
                 if ($old['revision'] !== $revision) {
                     throw new Problem('选中的文章已被更新，本次操作已取消。请刷新列表。',409);
+                }
+                if ($action==='series') {
+                    (new Series($this->db))->assign($id,$changes[$id]);
+                    continue;
                 }
                 $writing->remember($old);
                 $this->db->run('UPDATE posts SET category=?,comments_enabled=?,updated_at=?,revision=revision+1 WHERE id=?',

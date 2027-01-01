@@ -1,11 +1,12 @@
 import { ref } from 'vue'
 import { LayoutGrid, Send, PanelsTopLeft, Images, FileText, Link2, SlidersHorizontal, MessagesSquare, ShieldCheck,
-  FilePenLine, SquarePen, PanelTop, Trash2, Files, Clock3, Bookmark, Moon, Sun, Volume2, Sparkles } from '@lucide/vue'
+  FilePenLine, SquarePen, PanelTop, Trash2, Files, Clock3, Bookmark, Moon, Sun, Volume2, Sparkles, LibraryBig, BookPlus } from '@lucide/vue'
 import { play } from '../feedback'
 
 export const sections = [
   {key:'overview', name:'站点总览', icon:LayoutGrid},
   {key:'posts', name:'文章管理', icon:FileText, group:'内容'},
+  {key:'series', name:'专栏管理', icon:LibraryBig},
   {key:'moments', name:'说说管理', icon:Send},
   {key:'pages', name:'独立页面', icon:PanelsTopLeft},
   {key:'images', name:'图片库', icon:Images},
@@ -18,6 +19,7 @@ export const sections = [
 export const actions = [
   {key:'new', name:'写文章', icon:SquarePen},
   {key:'moments/new', name:'写说说', icon:Send},
+  {key:'series/new', name:'新建专栏', icon:BookPlus},
   {key:'pages/new', name:'新建页面', icon:PanelTop},
   {key:'posts/draft', name:'查看草稿', icon:FilePenLine},
   {key:'posts/scheduled', name:'定时文章', icon:Clock3},

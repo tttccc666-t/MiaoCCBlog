@@ -44,6 +44,6 @@ try {
     }
     http_response_code($code);
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喵.cc</title><p>'
+    echo '<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1"><title>请求未完成</title><p>'
         . h($message) . '</p><a href="/">返回首页</a></html>';
 }

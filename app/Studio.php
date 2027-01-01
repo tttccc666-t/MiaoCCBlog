@@ -22,6 +22,7 @@ final class Studio
         ];
         if ($data['authenticated'] && !$data['mustChange']) {
             $data += [
+                'epub' => Epub::supported(),
                 'security' => (new SecondFactor($this->db))->status(),
                 'config' => $this->site->config, 'links' => $this->site->links, 'icons' => Site::ICONS,
                 'art' => ['logo' => Art::path('avatar'), 'banner' => Art::path('day'), 'nightBanner' => Art::path('night')],
@@ -42,6 +43,10 @@ final class Studio
             $this->auth->authorize();
             return match ($endpoint) {
                 'gemini' => (new GeminiConfig($this->db))->status(),
+                'series' => (new Series($this->db))->manage(),
+                'series-options' => (new Series($this->db))->options(),
+                'series-edit' => (new Series($this->db))->edit((int)Http::query('id')),
+                'series-posts' => (new Series($this->db))->candidates(Http::query('q'),Input::page(Http::query('page')),(int)Http::query('id')),
                 'overview' => (new Overview($this->db))->data((int)(Http::query('range', 2) ?: 14)),
                 'lookup' => $this->lookup(Http::query('q')),
                 'entries' => (new Entries($this->db))->listing(Http::query('kind'), Input::page(Http::query('page')), true, Http::query('state')==='trash'),
@@ -74,6 +79,9 @@ final class Studio
         $this->auth->authorize();
         return match ($endpoint) {
             'gemini-save' => (new GeminiConfig($this->db))->save($data),
+            'series-epub' => (new Epub($this->db,$this->site))->download($data),
+            'series-save' => (new Series($this->db))->save($data),
+            'series-transition' => (new Series($this->db))->transition($data),
             'gemini-models', 'gemini-test', 'gemini-write' => (new Gemini($this->db))->handle($endpoint,$data),
             'bookmark' => ['bookmark'=>$this->auth->bookmark(($data['enabled'] ?? false) === true)],
             'security' => $this->auth->security($data),
@@ -119,6 +127,9 @@ final class Studio
                 CASE WHEN published_at IS NULL THEN 'draft' ELSE 'published' END,published_at,updated_at
             FROM entries WHERE deleted_at IS NULL AND (?1='' OR instr(lower(title),lower(?1))
                 OR instr(lower(slug),lower(?1)) OR (kind='moment' AND instr(lower(body),lower(?1))))
+            UNION ALL
+            SELECT id,'series',title,status,NULL,updated_at FROM series WHERE deleted_at IS NULL AND
+                (?1='' OR instr(lower(title),lower(?1)) OR instr(lower(slug),lower(?1)))
         ) ORDER BY updated_at DESC,id DESC LIMIT 8", [$term]);
         return ['items'=>$items];
     }
@@ -138,6 +149,9 @@ final class Studio
             'config' => $this->site->config, 'links' => $this->site->links,
             'entries' => $entries, 'images' => $this->db->rows('SELECT * FROM image_info ORDER BY id'),
             'aliases' => $this->db->rows('SELECT * FROM post_aliases ORDER BY post_id'),
+            'series' => $this->db->rows('SELECT * FROM series ORDER BY id'),
+            'series_posts' => $this->db->rows('SELECT * FROM series_posts ORDER BY series_id,position'),
+            'series_aliases' => $this->db->rows('SELECT * FROM series_aliases ORDER BY series_id,slug'),
             'posts' => $posts, 'messages' => $this->db->rows('SELECT * FROM messages ORDER BY id'),
         ];
     }

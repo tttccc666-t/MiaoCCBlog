@@ -14,6 +14,11 @@
         "league/commonmark": "^2.7",
         "spomky-labs/otphp": "^11.3"
     },
+    "suggest": {
+        "ext-curl": "Use Gemini and explicitly cache theme illustrations",
+        "ext-intl": "Convert internationalized hostnames to ASCII",
+        "ext-zip": "Export published series as EPUB books"
+    },
     "autoload": {
         "psr-4": {
             "Miao\\": "app/"

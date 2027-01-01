@@ -1,6 +1,6 @@
 <?php heading('搜索', 'SEARCH', false, true) ?>
 <form method="get" action="/search" class="search-form">
-    <input type="search" name="q" aria-label="站内搜索" value="<?= h($q) ?>" placeholder="搜索文章、标签、说说和页面" maxlength="80">
+    <input type="search" name="q" aria-label="站内搜索" value="<?= h($q) ?>" placeholder="搜索文章、专栏、标签、说说和页面" maxlength="80">
     <button class="button">搜索</button>
 </form>
 <?php if ($q !== ''): ?><p class="muted">找到 <?= $list['total'] ?> 条与「<?= h($q) ?>」相关的内容</p>

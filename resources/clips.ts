@@ -1,3 +1,5 @@
+import { isReference } from './shelf'
+
 /** Excerpts and personal notes never leave the reader's browser. */
 export interface Clip {
   key:string
@@ -11,26 +13,28 @@ export interface Clip {
   suffix:string
   time:number
 }
-const store='miaocc-clips'
+export const clipKey='miaocc-clips'
+export function isClip(value:unknown):value is Clip {
+  if (!isReference(value)) return false
+  const {key,quote,memo,offset,prefix,suffix}=value as Clip
+  return typeof key==='string'&&/^[a-f0-9]{24}$/.test(key)
+    &&typeof quote==='string'&&quote.length>0&&quote.length<=600
+    &&typeof memo==='string'&&memo.length<=1000&&Number.isSafeInteger(offset)&&offset>=0
+    &&typeof prefix==='string'&&prefix.length<=32&&typeof suffix==='string'&&suffix.length<=32
+}
 export const hrefForClip=(clip:Clip)=>'/post/'+encodeURIComponent(clip.slug)+'#clip-'+clip.key
 export const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('')
 export function clips():Clip[] {
   try {
-    const entries:unknown=JSON.parse(localStorage.getItem(store)||'[]')
+    const entries:unknown=JSON.parse(localStorage.getItem(clipKey)||'[]')
     if (!Array.isArray(entries)) return []
-    return entries.filter(row=>row && Number.isInteger(row.id) && row.id>0 &&
-      typeof row.key==='string' && /^[a-f0-9]{24}$/.test(row.key) &&
-      typeof row.slug==='string' && /^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u.test(row.slug) &&
-      typeof row.title==='string' && typeof row.quote==='string' && row.quote.length>0 && row.quote.length<=600 &&
-      typeof row.memo==='string' && row.memo.length<=1000 && Number.isSafeInteger(row.offset) &&
-      typeof row.prefix==='string' && typeof row.suffix==='string' &&
-      Number.isSafeInteger(row.time) && row.time>0 && row.time<8640000000000000)
+    return entries.filter(isClip)
   } catch {return []}
 }
 export function writeClip(item:Clip,remove=false) {
   const list=clips().filter(other=>other.key!==item.key)
   if (!remove) list.unshift(item)
-  localStorage.setItem(store,JSON.stringify(list))
+  localStorage.setItem(clipKey,JSON.stringify(list))
   return list
 }
 

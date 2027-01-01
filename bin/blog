@@ -2,17 +2,22 @@
 <?php
 declare(strict_types=1);
 
-use Miao\{Art,Auth,Backup,Database,Input,Library,Site};
+use Miao\{Art,Auth,Backup,Database,Doctor,Input,Library,Site};
 
-require dirname(__DIR__) . '/vendor/autoload.php';
 umask(0077);
 date_default_timezone_set('Asia/Shanghai');
 $action = $argv[1] ?? 'help';
 
 try {
+    if ($action === 'doctor') {
+        require dirname(__DIR__).'/app/Database.php';
+        require dirname(__DIR__).'/app/Doctor.php';
+        exit((new Doctor())->run() ? 0 : 1);
+    }
     if (!in_array($action, ['init', 'reset', 'url', 'backup', 'snapshot', 'check-backup', 'cache-art', 'migrate', 'disable-2fa', 'rotate-entry'], true)) {
         echo <<<HELP
-        php bin/blog init https://your-domain      初始化空博客，显示一次登录资料
+        php bin/blog init https://your-domain [--blank] 初始化空博客，--blank 不带示例身份和个人链接
+        php bin/blog doctor                        检查 PHP、依赖、前端资源和数据库
         php bin/blog url                           显示当前管理入口
         php bin/blog disable-2fa                   关闭两步验证，注销所有已登录设备
         php bin/blog rotate-entry                  更换管理入口，注销所有已登录设备
@@ -28,6 +33,10 @@ try {
         HELP;
         exit;
     }
+    if (!is_file(dirname(__DIR__).'/vendor/autoload.php')) {
+        throw new RuntimeException('请先执行 composer install。');
+    }
+    require dirname(__DIR__) . '/vendor/autoload.php';
     if ($action === 'snapshot' || $action === 'check-backup') {
         $dest = $argv[2] ?? '';
         $result = $action === 'snapshot' ? Backup::create(new Database(),$dest) : Backup::check($dest);
@@ -39,6 +48,9 @@ try {
             echo "此快照配置了 Gemini。请单独安全保存 storage/gemini.key，或恢复后重新填写 API 密钥。\n";
         }
         exit;
+    }
+    if ($action === 'migrate' && !is_file(Database::directory().'/blog.sqlite')) {
+        throw new RuntimeException('没有找到可升级的数据库。已有站点请先核对 MIAO_STORAGE，新站请使用 init。');
     }
     $db = new Database(null, $action === 'init' || $action === 'migrate');
     if ($action === 'migrate') {
@@ -68,14 +80,21 @@ try {
             || (str_starts_with($url, 'http://') && !in_array(parse_url($url, PHP_URL_HOST), ['localhost','127.0.0.1'], true))) {
             throw new RuntimeException('请提供不含路径的 HTTPS 站点地址。本机调试可使用 http://127.0.0.1:端口');
         }
-        $db->write(function () use ($db, $url, $password) {
+        $blank = ($argv[3] ?? '') === '--blank';
+        if ((isset($argv[3]) && !$blank) || isset($argv[4])) {
+            throw new RuntimeException('初始化选项仅支持 --blank。');
+        }
+        $db->write(function () use ($db, $url, $password, $blank) {
             if ($db->value('SELECT count(*) FROM admin')) {
                 throw new RuntimeException('站点已初始化，未修改任何账户。');
             }
+            $config = $blank ? [
+                'name'=>'我的博客', 'author'=>'博主', 'tagline'=>'', 'description'=>'', 'about'=>'',
+            ] + Site::DEFAULTS : Site::DEFAULTS;
             $db->run('INSERT INTO site VALUES (1,?,?,?,?)',
-                [$url, Input::json(Site::DEFAULTS), Input::json(Site::DEFAULT_LINKS), time()]);
+                [$url, Input::json($config), Input::json($blank ? [] : Site::DEFAULT_LINKS), time()]);
             $db->run('INSERT INTO admin(id,username,password,entrance) VALUES(1,?,?,?)',
-                [Site::DEFAULTS['author'], Auth::password($password), '/studio-' . bin2hex(random_bytes(16))]);
+                [$blank ? 'admin' : $config['author'], Auth::password($password), '/studio-' . bin2hex(random_bytes(16))]);
         });
     }
     if ($action === 'reset') {

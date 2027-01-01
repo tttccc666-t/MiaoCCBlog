@@ -25,6 +25,7 @@ export interface ProfileLink { name: string; url: string; icon: string }
 export interface AdminState {
   csrf: string
   authenticated: boolean
+  epub: boolean
   mustChange: boolean
   username: string
   bookmark: number | null
@@ -41,6 +42,8 @@ export interface AdminState {
 export interface Post {
   id?: number
   revision?: number
+  series_id: number
+  seriesChange?: {from:number;to:number}
   title: string
   body: string
   slug: string
@@ -72,9 +75,9 @@ export function notify(text: string, error = false) {
 export function report(error: unknown) {
   notify(errorMessage(error), true)
 }
-export async function api<T>(path: string, data?: object, signal?: AbortSignal, onStream?: (response:Response)=>Promise<T>) {
+export async function api<T>(path: string, data?: object, signal?: AbortSignal, onStream?: (response:Response)=>Promise<T>, accept?:string) {
   try {
-    return await request<T>(entry + '/api/' + path, data, state.csrf, signal, onStream)
+    return await request<T>(entry + '/api/' + path, data, state.csrf, signal, onStream, accept)
   } catch (error) {
     if (state.authenticated && error instanceof RequestError && [401, 403].includes(error.status)) {
       expired.value = true

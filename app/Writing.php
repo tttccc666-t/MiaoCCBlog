@@ -45,6 +45,9 @@ final class Writing
         $token = $this->token($data['token'] ?? '');
         $id = (int)($data['id'] ?? 0) ?: null;
         $snapshot = array_intersect_key($data, array_flip([...self::FIELDS, 'revision']));
+        if (isset($data['seriesChange'])) {
+            $snapshot['seriesChange'] = Series::change($data['seriesChange']);
+        }
         foreach (['title'=>150,'body'=>150000,'summary'=>300,'category'=>32,'slug'=>100] as $field => $max) {
             Input::text($snapshot[$field] ?? '', $max, '暂存内容');
         }

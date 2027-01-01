@@ -34,7 +34,7 @@
         <?php emptyView('这里还没有匹配的文章。', false, false) ?>
         <a class="center-link" href="/#posts">查看全部文章 <?= glyph('arrowright') ?></a>
     <?php else: ?>
-        <?php emptyView('还没有文章，猫耳初音正在等稿', $config['guestbook']) ?>
+        <?php emptyView(noPosts(), $config['guestbook']) ?>
     <?php endif ?>
     <?php pageLinks($list, $path, $filters, $anchor) ?>
 </section>

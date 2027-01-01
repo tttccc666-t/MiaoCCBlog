@@ -24,7 +24,7 @@ final class GeminiPrompt
     ];
     private const TARGETS = [
         'post'=>'博客文章（Markdown）', 'moment'=>'说说（5000 字以内）','page'=>'独立页面（Markdown）',
-        'about'=>'个人介绍（Markdown）','description'=>'站点描述（200 字以内）','tagline'=>'首页签名（80 字以内）',
+        'series'=>'专栏简介（300 字以内）','about'=>'个人介绍（Markdown）','description'=>'站点描述（200 字以内）','tagline'=>'首页签名（80 字以内）',
         'notice'=>'首页公告（180 字以内）','reply'=>'留言回复（纯文本）','alt'=>'图片替代文字（纯文本）',
     ];
     private const VOICES = [

@@ -30,6 +30,11 @@ final class Search
                                OR instr(lower(json_extract(card.value,'$.description')),lower(:term))) THEN 2
                         WHEN instr(lower(body),lower(:term)) THEN 1 ELSE 0 END AS score
                     FROM public_entries
+                UNION ALL
+                SELECT id,'series',slug,title,summary,summary,'专栏',published_at,
+                    CASE WHEN :term='' OR instr(lower(title),lower(:term)) THEN 3
+                        WHEN instr(lower(summary),lower(:term)) THEN 1 ELSE 0 END AS score
+                    FROM public_series
             ) WHERE score>0
             SQL;
         $params = ['term'=>$term];
@@ -39,7 +44,11 @@ final class Search
                 ELSE substr(body,max(1,instr(lower(body),lower(:term))-32),200) END AS excerpt
             $where ORDER BY score DESC,published_at DESC,kind,id DESC LIMIT $size OFFSET $offset",$params);
         foreach ($items as &$item) {
-            $item['url'] = $item['kind']==='post' ? Posts::path($item['slug']) : Entries::path($item);
+            $item['url'] = match ($item['kind']) {
+                'post'=>Posts::path($item['slug']),
+                'series'=>Series::path($item['slug']),
+                default=>Entries::path($item),
+            };
             $plain = preg_replace('/\s+/u',' ',preg_replace('/!\[([^\]]*)\]\([^)]*\)/u','$1',$item['excerpt']));
             $item['excerpt'] = mb_strimwidth(trim($plain),0,195,'…');
             if ($item['kind']==='moment') {

@@ -41,7 +41,8 @@
 .feed-list {display:grid;gap:16px;margin-block:24px}
 .feed-list>div>svg {color:var(--accent);width:26px;height:26px}
 .feed-list button {display:flex;align-items:center;gap:6px;flex-shrink:0;font-weight:650;font-size:15px;min-height:40px}
-.feed-list a {font:14px/1.45 var(--mono);color:var(--muted)}
+.feed-list>div>div {min-width:0}
+.feed-list a {overflow-wrap:break-word;font:14px/1.45 var(--mono);color:var(--muted)}
 .feed-list a:hover,.moment-list header a:hover {color:var(--accent)}
 .moment-list {margin-top:38px}
 .moment-list article {position:relative;padding-bottom:36px}
@@ -252,4 +253,37 @@ img[role=button] {cursor:zoom-in}
   .side-outline a:is(:hover,[aria-current]) {color:var(--accent)}
   .side-outline a[aria-current] {background:linear-gradient(90deg,var(--soft),transparent);font-weight:600;border-color:var(--aqua)}
   .side-outline a:focus-visible {outline-offset:-3px}
+}
+
+/* Bookshelf transfers stay in this browser. */
+.shelf-intro,.migrate,.transfer header,.transfer footer,.transfer-row,.transfer-row span,.transfer .success {display:flex;align-items:center;gap:10px}
+.shelf-intro {justify-content:space-between;flex-wrap:wrap;margin-top:18px}
+.shelf-intro .guest-lead {margin:0}
+.migrate {font-size:15px;color:var(--accent);font-weight:600;min-height:38px;gap:6px}
+.migrate:hover {text-decoration:underline;text-underline-offset:4px}
+.migrate svg,.transfer svg {width:1.15em;height:1.15em}
+.site-dialog.transfer {inset:0;margin:auto;width:min(490px,93vw);max-height:90dvh;overflow:auto}
+.transfer>div {padding:clamp(18px,3vw,28px);display:grid;gap:18px}
+.transfer header {justify-content:space-between}
+.transfer h2 {font-size:22px}
+.transfer header button {width:36px;height:36px;font-size:20px;color:var(--muted)}
+.transfer p {font-size:15px}
+.transfer p:not(.success,.error) {color:var(--muted)}
+.transfer footer {justify-content:flex-end}
+.transfer-row {padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.transfer-row:first-child {padding-top:0;color:var(--muted);font-size:14px}
+.transfer-row span:first-child {flex:1}
+.transfer-row span:last-child {min-width:108px;justify-content:flex-end;gap:5px}
+.transfer-row strong {color:var(--accent)}
+.transfer label {cursor:pointer}
+.transfer input[type=checkbox] {cursor:pointer;padding:0;margin:0;accent-color:var(--accent);height:18px;width:18px;flex:none}
+.transfer-row:has(input:disabled) {color:var(--muted);cursor:default}
+.transfer-conflict select {margin-top:7px}
+@media (max-width:510px) {
+  .transfer-row {font-size:14px}
+  .transfer-row span {gap:6px}
+  .transfer-row span:last-child {min-width:92px}
+  .transfer footer {display:grid;grid-template-columns:1fr 1fr}
+  .transfer footer .button {padding-inline:4px;font-size:15px}
+  .shelf-intro {gap:4px}
 }

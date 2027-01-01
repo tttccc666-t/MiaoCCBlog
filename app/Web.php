@@ -55,6 +55,17 @@ final class Web
         if (!in_array($method, ['GET','HEAD'], true)) {
             throw new Problem('请求方法不支持。', 405);
         }
+        if ($path === '/licenses.txt') {
+            header('Content-Type: text/plain; charset=utf-8');
+            $root = dirname(__DIR__);
+            foreach (['/LICENSE','/THIRD_PARTY_NOTICES.md','/public/build/.vite/notices.txt'] as $file) {
+                if (is_file($root.$file)) {
+                    readfile($root.$file);
+                    echo "\n\n";
+                }
+            }
+            return;
+        }
         if (in_array($path, ['/feed.xml','/rss.xml','/atom.xml','/feed.json','/sitemap.xml','/robots.txt'], true)) {
             $feeds = new Feeds($this->db, $site);
             if ($path === '/robots.txt') {
@@ -76,6 +87,21 @@ final class Web
             return;
         }
         $posts = $this->posts;
+        $columns = new Series($this->db);
+        $series = $membership = null;
+        if (preg_match('~^/series/([^/]+)(/feed\.xml)?$~D',$path,$match)) {
+            $series = $columns->find($match[1]);
+            if (!$series && ($alias = $columns->redirect($match[1])) !== null) {
+                header('Location: '.Series::path($alias).($match[2] ?? ''),true,302);
+                return;
+            }
+            if (isset($match[2]) && $series) {
+                $feed = (new Feeds($this->db,$site))->rss($series['id']);
+                header('Content-Type: application/rss+xml; charset=utf-8');
+                echo $feed;
+                return;
+            }
+        }
         $page = Input::page($_GET['page'] ?? 1);
         $q = $tag = $category = '';
         $nav = $path;
@@ -87,7 +113,8 @@ final class Web
             unset($navItems['/guestbook']);
         }
         $entries = new Entries($this->db);
-        $more = $entries->navigation();
+        $hasSeries = $columns->available();
+        $more = ($hasSeries ? ['/series'=>'专栏'] : []) + $entries->navigation();
         $title = $navItems[$path] ?? '';
         $entry = null;
         $section = ltrim($path,'/') ?: 'home';
@@ -107,6 +134,22 @@ final class Web
         } elseif ($path === '/archives') {
             $view = 'archives';
             $list = $posts->listing($page, 60);
+        } elseif ($path === '/series') {
+            $view = 'series';
+            $section = 'series-index';
+            $title = '专栏';
+            $list = $columns->listing($page);
+        } elseif ($series) {
+            $view = $section = 'series';
+            $nav = '/series';
+            $canonical = $site->base . Series::path($series['slug']);
+            $title = $series['title'];
+            $description = $series['summary'] ?: $title;
+            $picture = $series['cover'] ?: $picture;
+            $chapters = $columns->chapters($series['id']);
+            if (!$chapters) {
+                throw new Problem('专栏不存在。',404);
+            }
         } elseif ($path === '/tags') {
             $tag = Http::query('tag', 28);
             $tags = $posts->allTags();
@@ -135,6 +178,9 @@ final class Web
         } elseif ($path === '/subscribe') {
             $view = 'subscribe';
             $title = '订阅博客';
+            if ($hasSeries) {
+                $list = $columns->listing($page);
+            }
         } elseif ($path === '/moments') {
             $view = 'moments';
             $title = '说说';
@@ -162,8 +208,14 @@ final class Web
             $description = $article['summary'] ?: Markdown::excerpt($article['body']);
             $picture = $article['cover'] ?: $picture;
             $tags = $posts->tags($article['id']);
-            $prev = $posts->adjacent($article, false);
-            $next = $posts->adjacent($article, true);
+            $membership = $columns->forPost($article['id']);
+            if ($membership) {
+                $prev = $membership['chapters'][$membership['index']-1] ?? null;
+                $next = $membership['chapters'][$membership['index']+1] ?? null;
+            } else {
+                $prev = $posts->adjacent($article, false);
+                $next = $posts->adjacent($article, true);
+            }
             if ($config['comments'] && $article['comments_enabled']) {
                 $thread = $this->discussion->thread($article['id'], $page);
             }
@@ -184,7 +236,7 @@ final class Web
             $canonical .= '?' . http_build_query($filters, '', '&', PHP_QUERY_RFC3986);
         }
         $frames = (new Library($this->db))->frames([
-            $config['banner'],$config['nightBanner'],$article['cover'] ?? '',$entry['cover'] ?? '',
+            $config['banner'],$config['nightBanner'],$article['cover'] ?? '',$entry['cover'] ?? '',$series['cover'] ?? '',
             ...array_column($list['items'] ?? [],'cover'),
         ]);
         $title = $title . ' · ' . $config['name'];

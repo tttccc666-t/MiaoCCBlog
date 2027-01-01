@@ -22,4 +22,6 @@ MiaoCCBlog 的原创代码和配套文档采用 [MIT 许可](LICENSE)。随程�
 | league/commonmark、league/config | BSD-3-Clause |
 | spomky-labs/otphp | MIT |
 
+首次构建时，Vite 会将直接依赖的许可文本写入 `public/build/.vite/notices.txt`，由 `/licenses.txt` 随站点提供。自建版的内置波形和唱片图案随代码分发，不依赖站外插画。
+
 完整依赖版本见 [package-lock.json](package-lock.json) 和 [composer.lock](composer.lock)。安装依赖后，各组件原始许可位于 `node_modules/` 和 `vendor/` 下相应的包目录，可用 `composer licenses` 查看 PHP 依赖许可。

@@ -11,9 +11,19 @@ import './styles/base.css'
 import './styles/feedback.css'
 import './styles/site.css'
 import './styles/reader.css'
+import './styles/series.css'
 import './styles/community.css'
 import './styles/console.css'
 
+const series = document.querySelector<HTMLElement>('[data-series-reader]')
+if (series) import('./series').then(({showProgress}) => showProgress(series))
+const directory=document.querySelector<HTMLDetailsElement>('.chapter-nav')
+directory?.addEventListener('toggle',()=>{
+  if (!directory.open) return
+  const nav=directory.querySelector('nav')
+  const current=nav?.querySelector('[aria-current]')
+  if (nav && current) nav.scrollTop+=current.getBoundingClientRect().top-nav.getBoundingClientRect().top-nav.clientHeight/3
+})
 const controls = document.querySelector<HTMLElement>('#site-tools')
 if (controls) createApp(Tools, {nav: JSON.parse(controls.dataset.nav!), active: controls.dataset.active}).mount(controls)
 const cassette=document.getElementById('sound-dock')

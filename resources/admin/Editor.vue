@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Monitor, Smartphone, CalendarDays, Folder, Clock3, Search, History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, Code, ImagePlus, Quote, List, ListOrdered, ListChecks, X, ExternalLink, LoaderCircle } from '@lucide/vue'
 import { state, api, upload, notify, report, useChanges, dateText, articleUrl, downloadText, type Picture, type Post, type RestoredCopy } from './state'
 import { errorMessage } from '../http'
+import PostSeries from './PostSeries.vue'
 import ImageField from './ImageField.vue'
 
 import MediaPicker from './MediaPicker.vue'
@@ -12,14 +13,16 @@ import GeminiButton from './GeminiButton.vue'
 import type { PublishFields } from './gemini'
 import { useAutosave } from './versions'
 
-const props = defineProps<{id?:number;recover?:string}>()
+const props = defineProps<{id?:number;recover?:string;initialSeries?:number}>()
 const emit = defineEmits<{created:[id:number];recovered:[]}>()
 const restoredCopy = ref<RestoredCopy>()
 const empty = ():Post => ({
-  title:'',body:'',summary:'',category:'',slug:'',cover:'',tags:[],
+  series_id:0,title:'',body:'',summary:'',category:'',slug:'',cover:'',tags:[],
   pinned:false,comments_enabled:true,status:'draft',published_at:null,
 })
 const post = ref<Post>(empty())
+const baseSeries = ref(0)
+const seriesChange = computed(()=>post.value.series_id===baseSeries.value ? undefined : {from:baseSeries.value,to:post.value.series_id})
 const tag = ref('')
 const when = ref('')
 const text = ref<HTMLTextAreaElement>()
@@ -82,7 +85,7 @@ const buttons = [
   { icon:ListChecks, label:'任务清单', prefix:'- [ ] ', tasks:true },
 ]
 const autosave = useAutosave(()=>({
-  ...post.value,
+  ...post.value,seriesChange:seriesChange.value,
   tags:[...new Set([...post.value.tags,...tag.value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean)])],
   published_at:Number.isFinite(publishAt.value) ? publishAt.value : null,
 }),historyKey,modified,()=>saving.value||loading.value||!!loadError.value)
@@ -90,7 +93,10 @@ const {hint,failed} = autosave
 function restore(data:Partial<Post>, copy?:RestoredCopy) {
   restoredCopy.value = copy
   const current=post.value
-  post.value = {...current,...data,id:current.id,revision:current.revision,status:current.status,
+  const {seriesChange,series_id:ignored,...fields}=data
+  // Historical text revisions must never roll back the current reading order.
+  const series_id=copy && seriesChange?.from===baseSeries.value ? seriesChange.to : current.series_id
+  post.value = {...current,...fields,series_id,id:current.id,revision:current.revision,status:current.status,
     updated_at:current.updated_at,published_at:current.published_at,slug:copy ? data.slug??current.slug : current.slug}
   when.value = formatTime(copy ? data.published_at||null : current.published_at)
   tag.value=''
@@ -133,6 +139,8 @@ function update(item:Post) {
   autosave.reset()
   restoredCopy.value=undefined
   post.value = item
+  baseSeries.value=item.series_id
+  if (!item.id && props.initialSeries) post.value.series_id=props.initialSeries
   savedSlug.value = item.slug
   when.value = formatTime(item.published_at)
   tag.value = ''
@@ -361,7 +369,7 @@ async function save(status:Post['status']) {
   saving.value = true
   try {
     const copyToken = await autosave.beforeSave()
-    const item = await api<Post>('save',{...post.value,status,published_at:publishAt.value,copyToken,restoredCopy:restoredCopy.value})
+    const item = await api<Post>('save',{...post.value,seriesChange:seriesChange.value,status,published_at:publishAt.value,copyToken,restoredCopy:restoredCopy.value})
     update(item)
     if (!props.id) emit('created',item.id!)
     if (!state.categories.includes(item.category)) state.categories.push(item.category)
@@ -372,7 +380,7 @@ async function save(status:Post['status']) {
     if (modified.value) autosave.schedule()
   }
 }
-watch(() => props.id,id => { if (id!==post.value.id) load() })
+watch([()=>props.id,()=>props.initialSeries],([id])=>{ if (!id || id!==post.value.id) load() })
 onMounted(() => {
   window.addEventListener('keydown',shortcut)
   wide.addEventListener('change',resize)
@@ -450,12 +458,13 @@ onBeforeUnmount(() => {
         <button v-if="(split||preview)&&!focused" class="subtle" @click="toSettings">发布选项</button>
         <button class="subtle" :disabled="busy" @click="historyOpen=true"><History/> 暂存与历史</button>
         <button class="error" v-if="failed" @click="autosave.sync">{{ hint }} · 重试</button>
-        <span v-else>{{ uploading?'正在上传图片…':saving?'保存中…':modified?(hint||'尚未保存'):post.updated_at?'已保存于 '+ dateText(post.updated_at):'Markdown' }}</span>
+        <span v-else>{{ uploading?'正在处理…':saving?'保存中…':modified?(hint||'尚未保存'):post.updated_at?'已保存于 '+ dateText(post.updated_at):'Markdown' }}</span>
       </div>
     </div>
     <aside id="publish-options" aria-label="发布选项" class="panel stack post-settings">
       <ImageField label="文章封面" v-model="post.cover" :disabled="busy" @working="working"/>
       <label class="field">分类<input v-model="post.category" list="categories" maxlength="32" placeholder="未分类"></label>
+      <PostSeries :key="post.id || 0" v-model="post.series_id" :disabled="busy" @working="working"/>
       <datalist id="categories"><option v-for="category in state.categories" :key="category">{{ category }}</option></datalist>
       <div class="field">
         <label for="tag-input">标签</label>

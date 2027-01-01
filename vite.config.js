@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { readFileSync } from 'node:fs'
 import vue from '@vitejs/plugin-vue'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -29,6 +30,13 @@ function sprite() {
         source += '<symbol id="' + slug + '" viewBox="0 0 24 24"><path fill="currentColor" d="' + icon.path + '"/></symbol>'
       }
       this.emitFile({type: 'asset', fileName: 'icons.svg', source: source + '</svg>'})
+      // Include unmodified licenses for assets outside the JS graph too, e.g. Inter and the icon sprite.
+      const {dependencies} = JSON.parse(readFileSync('package.json','utf8'))
+      const notices = Object.keys(dependencies).map(name => {
+        const file = name==='simple-icons' ? 'LICENSE.md' : 'LICENSE'
+        return '## '+name+'\n\n'+readFileSync('node_modules/'+name+'/'+file,'utf8')
+      })
+      this.emitFile({type:'asset', fileName:'.vite/notices.txt', source:notices.join('\n\n')})
     }
   }
 }

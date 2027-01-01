@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, type Component } from 'vue'
-import { Search, FileText, Send, PanelsTopLeft, CornerDownLeft, X } from '@lucide/vue'
+import { Search, LibraryBig, FileText, Send, PanelsTopLeft, CornerDownLeft, X } from '@lucide/vue'
 import { api } from './state'
 import { actions, sections, themeAction, toggleTheme } from './navigation'
 import { play } from '../feedback'
 import { errorMessage } from '../http'
 
-type Match = {id:number;kind:'post'|'page'|'moment';title:string;status:string;published_at:number|null}
+type Match = {id:number;kind:'post'|'page'|'moment'|'series';title:string;status:string;published_at:number|null}
 type Option = {name:string;key:string;icon:Component;category:string;hint?:string}
 const emit=defineEmits<{sound:[]}>()
 const dialog=ref<HTMLDialogElement>()
@@ -20,10 +20,10 @@ const error=ref('')
 const keyword=computed(()=>query.value.trim().toLocaleLowerCase())
 const options=computed<Option[]>(()=>{
   const result:Option[]=matches.value.map(item=>{
-    const kind={post:'文章',moment:'说说',page:'页面'}[item.kind]
-    const status=item.status==='draft'?'草稿':(item.published_at||0)>Date.now()/1000?'定时':'已发布'
-    return {key:({post:'edit/',moment:'moments/',page:'pages/'})[item.kind]+item.id,
-      name:item.title||'未命名'+kind,icon:{post:FileText,moment:Send,page:PanelsTopLeft}[item.kind],
+    const kind={series:'专栏',post:'文章',moment:'说说',page:'页面'}[item.kind]
+    const status=item.status==='complete'?'已完结':item.status==='ongoing'?'连载中':item.status==='draft'?'草稿':(item.published_at||0)>Date.now()/1000?'定时':'已发布'
+    return {key:({series:'series/',post:'edit/',moment:'moments/',page:'pages/'})[item.kind]+item.id,
+      name:item.title||'未命名'+kind,icon:{series:LibraryBig,post:FileText,moment:Send,page:PanelsTopLeft}[item.kind],
       category:keyword.value?'内容':'最近编辑',hint:kind+' · '+status}
   })
   const commands=[...actions,themeAction()].filter(o=>o.name.includes(keyword.value))
@@ -92,7 +92,7 @@ defineExpose({open})
     <div>
       <div class="command-query">
         <Search/>
-        <input ref="search" autofocus autocomplete="off" placeholder="搜索文章、说说、页面或操作" aria-label="搜索内容和操作"
+        <input ref="search" autofocus autocomplete="off" placeholder="搜索文章、专栏、说说、页面或操作" aria-label="搜索内容和操作"
           v-model="query" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="command-results" maxlength="80"
           :aria-activedescendant="options.length?'option-'+picked:undefined" @keydown="navigate">
         <button type="button" class="icon-btn" aria-label="关闭搜索" @click="close"><X/></button>

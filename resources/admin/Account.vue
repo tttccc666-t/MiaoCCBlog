@@ -120,7 +120,7 @@ async function download() {
     <Security v-if="!state.mustChange"/>
     <section v-if="!state.mustChange" class="panel stack">
       <h2><Download/>导出博客数据</h2>
-      <p class="muted">JSON 文件包含站点设置、个人链接、所有文章、说说、独立页面、图片信息和留言。导出内容可能含有未发布的文字，请妥善保管。图片文件需要在服务器上单独备份。</p>
+      <p class="muted">JSON 文件包含站点设置、个人链接、所有文章、专栏及章节顺序、说说、独立页面、图片信息和留言。导出内容可能含有未发布的文字，请妥善保管。图片文件需要在服务器上单独备份。</p>
       <div><button class="button ghost" :disabled="exporting" @click="download">下载 JSON</button></div>
     </section>
   </div>

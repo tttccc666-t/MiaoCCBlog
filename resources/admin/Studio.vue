@@ -17,11 +17,12 @@ import EntryManager from './EntryManager.vue'
 import MediaManager from './MediaManager.vue'
 import CommandMenu from './CommandMenu.vue'
 
+const SeriesManager=defineAsyncComponent(()=>import('./SeriesManager.vue'))
 const panels = {images: MediaManager, messages: Messages, settings: Settings, links: Links, account: Account,
   gemini:defineAsyncComponent(()=>import('./GeminiSettings.vue'))}
 const ready = computed(() => state.authenticated && !state.mustChange)
 const route = ref(location.hash.slice(1) || 'overview')
-const editor = computed(() => route.value.match(/^(new|edit\/(\d+))(?:\/recover\/([a-f0-9]{32}))?$/))
+const editor = computed(() => route.value.match(/^(new|edit\/(\d+))(?:\/recover\/([a-f0-9]{32})|\/series\/([1-9]\d*))?$/))
 const current = computed(() => sections.find(tab=>tab.key===(editor.value?'posts':route.value.split('/')[0])) || sections[0])
 const target = computed(()=>route.value.split('/')[1])
 const smallScreen=matchMedia('(max-width:1100px)')
@@ -162,8 +163,9 @@ onUnmounted(() => {
         登录已过期或发生变化。请在<a :href="entry" target="_blank" rel="noreferrer">新窗口登录</a>，然后
         <button @click="refresh().catch(report)">恢复当前会话</button>。
       </section>
-      <Editor v-if="editor" @created="created" @recovered="recovered" :id="Number(editor[2]) || undefined" :recover="editor[3]"/>
+      <Editor v-if="editor" @created="created" @recovered="recovered" :id="Number(editor[2]) || undefined" :recover="editor[3]" :initial-series="Number(editor[4]) || undefined"/>
       <ManagePosts v-else-if="current.key==='posts'" :initial-filter="target"/>
+      <SeriesManager v-else-if="current.key==='series'" :key="route" :target="target" @created="created($event,'series')"/>
       <EntryManager v-else-if="current.key==='moments' || current.key==='pages'" :key="route" :kind="current.key==='moments'?'moment':'page'" :target="target" @created="created($event,current.key)"/>
       <Dashboard v-else-if="current.key==='overview'" @sound="feedback?.open()"/>
       <component v-else :is="panels[current.key]" :key="route"/>

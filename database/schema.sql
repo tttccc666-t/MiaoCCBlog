@@ -181,3 +181,37 @@ CREATE TABLE IF NOT EXISTS gemini_usage (
     completed INTEGER NOT NULL DEFAULT 0,
     tokens INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS series (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    cover TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','ongoing','complete')),
+    pinned INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER,
+    revision INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS series_posts (
+    post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+    series_id INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK(position>0),
+    UNIQUE(series_id,position)
+);
+CREATE TABLE IF NOT EXISTS series_aliases (
+    slug TEXT PRIMARY KEY COLLATE NOCASE,
+    series_id INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS series_alias_target ON series_aliases(series_id);
+
+-- The public directory, search, feeds and chapter links all obey the post publication clock.
+CREATE VIEW IF NOT EXISTS public_series AS
+    SELECT s.id,s.slug,s.title,s.summary,s.cover,s.status,s.pinned,
+        count(*) AS total,max(p.published_at) AS published_at,
+        max(s.updated_at,max(p.updated_at),max(p.published_at)) AS modified_at
+    FROM series s JOIN series_posts c ON c.series_id=s.id
+    JOIN published_posts p ON p.id=c.post_id
+    WHERE s.status<>'draft' AND s.deleted_at IS NULL
+    GROUP BY s.id;

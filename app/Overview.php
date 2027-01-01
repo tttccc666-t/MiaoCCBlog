@@ -11,14 +11,17 @@ final class Overview
     {
         $section = $data['section'] ?? '';
         $target = 0;
-        if (!in_array($section,['home','archives','tags','search','guestbook','about','post','moments','moment','page','subscribe'],true)) {
+        if (!in_array($section,['home','archives','tags','search','guestbook','about','post','moments','moment','page','subscribe','series','series-index'],true)) {
             throw new Problem('页面不存在。',404);
         }
         $this->db->limit('page-view',90,300);
-        if ($section === 'post' || $section === 'moment' || $section === 'page') {
+        if (in_array($section,['post','moment','page','series'],true)) {
             $target = (int)($data['target'] ?? 0);
-            $exists = $section === 'post' ? $this->db->value('SELECT 1 FROM published_posts WHERE id=?',[$target])
-                : $this->db->value('SELECT 1 FROM public_entries WHERE id=? AND kind=?',[$target,$section]);
+            $exists = match ($section) {
+                'post'=>$this->db->value('SELECT 1 FROM published_posts WHERE id=?',[$target]),
+                'series'=>$this->db->value('SELECT 1 FROM public_series WHERE id=?',[$target]),
+                default=>$this->db->value('SELECT 1 FROM public_entries WHERE id=? AND kind=?',[$target,$section]),
+            };
             if (!$exists) {
                 throw new Problem('页面不存在。',404);
             }

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount, watch } from 'vue'
-import { Plus, Search, FilePenLine, Pin, ExternalLink, Heart, MessageSquare } from '@lucide/vue'
+import { Plus, LibraryBig, Search, FilePenLine, Pin, ExternalLink, Heart, MessageSquare } from '@lucide/vue'
+import { seriesState, type SeriesOption } from './series'
 import Pager from './Pager.vue'
 import { state, api, articleUrl, dateText, notify, report } from './state'
 
 interface Row {
   id:number; revision:number; title:string; slug:string; category:string; cover:string; pinned:number;
+  series_id:number; series_title:string|null
   status:'draft'|'published'; published_at:number|null; deleted_at:number|null; updated_at:number; comments:number; likes:number
 }
 const filters = { all:'全部', published:'已发布', draft:'草稿', scheduled:'定时', trash:'回收站' }
@@ -24,23 +26,41 @@ const busy = ref(false)
 const failed = ref(false)
 const selected=ref<number[]>([])
 const category=ref('')
-const actions={'category':'修改分类','comments-on':'开启评论','comments-off':'关闭评论','draft':'撤回到草稿','trash':'移到回收站','restore':'恢复为草稿'}
+const series=ref<SeriesOption[]>([])
+const destination=ref<number|''>('')
+const actions={'category':'修改分类','series':'调整专栏','comments-on':'开启评论','comments-off':'关闭评论','draft':'撤回到草稿','trash':'移到回收站','restore':'恢复为草稿'}
 const action=ref<keyof typeof actions>('category')
+watch(action,async(current,_,cleanup)=>{
+  destination.value=''
+  if (current!=='series') return
+  const controller=new AbortController()
+  cleanup(()=>controller.abort())
+  series.value=[]
+  try {
+    series.value=await api<SeriesOption[]>('series-options',undefined,controller.signal)
+  } catch(e) {if (!controller.signal.aborted) report(e)}
+})
 const chosen=computed(()=>result.value?.items.filter(row=>selected.value.includes(row.id)) || [])
 const full=computed(()=>selected.value.length>0 && chosen.value.length===result.value?.items.length)
 function toggleAll() {
   selected.value=full.value ? [] : result.value?.items.map(item=>item.id) || []
 }
 async function applyBatch() {
-  const items=chosen.value.map(({id,revision})=>({id,revision}))
+  const items=chosen.value.map(({id,revision,series_id})=>({id,revision,series_id}))
   const operation=filter.value==='trash'?'restore':action.value
   const value=category.value.trim()
   if (!items.length || busy.value || (operation==='category'&&!value)) return
-  const label=operation==='category'?'将分类改为「'+value+'」':actions[operation]
-  if (!confirm('对选中的 '+items.length+' 篇文章执行「'+label+'」吗？')) return
+  if (operation==='series' && destination.value==='') return
+  const target=series.value.find(row=>row.id===destination.value)
+  let label=operation==='category'?'将分类改为「'+value+'」':actions[operation]
+  if (operation==='series') {
+    if (destination.value && !target) return
+    label=target?'加入「'+target.title+'」，已有归属的文章会从原专栏移出':'移出原专栏，保留文章'
+  }
+  if (!confirm('已选择 '+items.length+' 篇文章，确定'+label+'吗？')) return
   busy.value=true
   try {
-    const resultBatch=await api<{count:number}>('batch',{action:operation,items,category:value})
+    const resultBatch=await api<{count:number}>('batch',{action:operation,items,category:value,series_id:destination.value})
     if (operation==='category' && !state.categories.includes(value)) state.categories.push(value)
     notify('已更新 '+resultBatch.count+' 篇文章')
     await load(result.value?.page)
@@ -109,7 +129,7 @@ watch(filter,()=>load(),{immediate:true})
           </button>
         </div>
         <form class="post-search" @submit.prevent="search">
-          <input v-model="query" type="search" maxlength="80" placeholder="搜索标题、地址、分类、标签" aria-label="搜索标题、地址、分类、标签" @search="search">
+          <input v-model="query" type="search" maxlength="80" placeholder="搜索标题、分类、标签或专栏" aria-label="搜索标题、地址、分类、标签或专栏" @search="search">
           <button class="icon-btn" :disabled="busy" aria-label="搜索"><Search/></button>
         </form>
       </div>
@@ -135,8 +155,13 @@ watch(filter,()=>load(),{immediate:true})
                 <input class="batch-category" list="batch-categories" v-model.trim="category" maxlength="32" aria-label="新分类" placeholder="选择或输入分类" :disabled="busy">
                 <datalist id="batch-categories"><option v-for="name in state.categories" :key="name">{{ name }}</option></datalist>
               </template>
+              <select v-if="action==='series'" v-model="destination" class="batch-category" aria-label="目标专栏" :disabled="busy">
+                <option value="" disabled>选择专栏</option>
+                <option v-for="item in series" :key="item.id" :value="item.id">{{ item.title }} · {{ seriesState[item.status] }}</option>
+                <option :value="0">移出原专栏</option>
+              </select>
             </template>
-            <button class="button ghost" @click="applyBatch" :disabled="busy||(filter!=='trash'&&action==='category'&&!category.trim())">
+            <button class="button ghost" @click="applyBatch" :disabled="busy||(filter!=='trash'&&((action==='category'&&!category.trim())||(action==='series'&&destination==='')))">
               {{ filter==='trash'?'恢复为草稿':'应用' }}
             </button>
             <button class="subtle" :disabled="busy" @click="selected=[]">取消选择</button>
@@ -154,6 +179,8 @@ watch(filter,()=>load(),{immediate:true})
             </div>
             <div class="row-meta">
               <span>{{ post.category }}</span>
+              <a v-if="post.series_title" :href="'#series/'+post.series_id"><LibraryBig/> {{ post.series_title }}</a>
+              <span v-else-if="post.series_id">专栏已移除</span>
               <time>{{ post.deleted_at?'移除于':post.status==='published'?'发布于':'更新于' }} {{ dateText(post.deleted_at || (post.status==='published' && post.published_at) || post.updated_at) }}</time>
               <span><Heart/> {{ post.likes }}</span><span><MessageSquare/> {{ post.comments }}</span>
             </div>
