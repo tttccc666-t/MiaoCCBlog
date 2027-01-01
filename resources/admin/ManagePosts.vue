@@ -1,38 +1,78 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { Plus, Search, FilePenLine, Pin, ExternalLink, Heart, MessageSquare } from '@lucide/vue'
 import Pager from './Pager.vue'
-import { api, articleUrl, dateText, notify, report } from './state'
+import { state, api, articleUrl, dateText, notify, report } from './state'
 
 interface Row {
   id:number; revision:number; title:string; slug:string; category:string; cover:string; pinned:number;
   status:'draft'|'published'; published_at:number|null; deleted_at:number|null; updated_at:number; comments:number; likes:number
 }
 const filters = { all:'全部', published:'已发布', draft:'草稿', scheduled:'定时', trash:'回收站' }
-const filter = ref<keyof typeof filters>('all')
+const props=defineProps<{initialFilter?:string}>()
+const filter = computed<keyof typeof filters>(()=>Object.prototype.hasOwnProperty.call(filters,props.initialFilter || '') ?
+  props.initialFilter as keyof typeof filters : 'all')
+function chooseFilter(key:keyof typeof filters) {
+  location.hash=key==='all'?'posts':'posts/'+key
+}
+let loading:AbortController|undefined
+onBeforeUnmount(()=>loading?.abort())
 const query = ref('')
 const applied = ref('')
 const result = ref<{items:Row[],page:number,total:number,counts:Record<string,number>}>()
 const busy = ref(false)
 const failed = ref(false)
+const selected=ref<number[]>([])
+const category=ref('')
+const actions={'category':'修改分类','comments-on':'开启评论','comments-off':'关闭评论','draft':'撤回到草稿','trash':'移到回收站','restore':'恢复为草稿'}
+const action=ref<keyof typeof actions>('category')
+const chosen=computed(()=>result.value?.items.filter(row=>selected.value.includes(row.id)) || [])
+const full=computed(()=>selected.value.length>0 && chosen.value.length===result.value?.items.length)
+function toggleAll() {
+  selected.value=full.value ? [] : result.value?.items.map(item=>item.id) || []
+}
+async function applyBatch() {
+  const items=chosen.value.map(({id,revision})=>({id,revision}))
+  const operation=filter.value==='trash'?'restore':action.value
+  const value=category.value.trim()
+  if (!items.length || busy.value || (operation==='category'&&!value)) return
+  const label=operation==='category'?'将分类改为「'+value+'」':actions[operation]
+  if (!confirm('对选中的 '+items.length+' 篇文章执行「'+label+'」吗？')) return
+  busy.value=true
+  try {
+    const resultBatch=await api<{count:number}>('batch',{action:operation,items,category:value})
+    if (operation==='category' && !state.categories.includes(value)) state.categories.push(value)
+    notify('已更新 '+resultBatch.count+' 篇文章')
+    await load(result.value?.page)
+  } catch(e) {report(e)}
+  finally {busy.value=false}
+}
 function status(post: Row) {
   if (post.deleted_at) return 'trash'
   if (post.status==='draft' || !post.published_at) return 'draft'
   return post.published_at > Date.now()/1000 ? 'scheduled' : 'published'
 }
 async function load(page = 1) {
+  loading?.abort()
+  const job=new AbortController()
+  loading=job
   busy.value = true
   failed.value = false
+  selected.value=[]
+  action.value='category'
+  category.value=''
   try {
     const params = new URLSearchParams({state:filter.value, q:applied.value, page:String(page)})
-    const data = await api<NonNullable<typeof result.value>>('posts?' + params)
+    const data = await api<NonNullable<typeof result.value>>('posts?' + params,undefined,job.signal)
+    if (job.signal.aborted) return
     if (page > 1 && !data.items.length) {
       await load(Math.max(1,Math.ceil(data.total/15)))
       return
     }
     result.value = data
-  } catch (e) { report(e); failed.value = true }
-  finally { busy.value = false }
+  } catch (e) {
+    if (!job.signal.aborted) {report(e);failed.value=true}
+  } finally { if (loading===job) busy.value=false }
 }
 function search() {
   if (busy.value) return
@@ -53,7 +93,7 @@ async function transition(post:Row, action:'trash'|'restore'|'draft'|'pin'|'dele
   } catch (e) { report(e) }
   finally { busy.value = false }
 }
-onMounted(() => load())
+watch(filter,()=>load(),{immediate:true})
 </script>
 
 <template>
@@ -63,13 +103,13 @@ onMounted(() => load())
   <div class="desk-body">
     <section class="panel">
       <div class="list-tools">
-        <div class="filters">
-          <button v-for="(title, key) in filters" :key="key" :disabled="busy" :aria-pressed="filter===key" @click="filter=key;load()">
+        <div class="filters" aria-label="文章状态" role="group">
+          <button v-for="(title, key) in filters" :key="key" :disabled="busy" :aria-pressed="filter===key" @click="chooseFilter(key)">
             {{ title }} <small>{{ result?.counts[key] }}</small>
           </button>
         </div>
         <form class="post-search" @submit.prevent="search">
-          <input v-model="query" type="search" maxlength="80" placeholder="搜索标题或分类" aria-label="搜索标题或分类" @search="search">
+          <input v-model="query" type="search" maxlength="80" placeholder="搜索标题、地址、分类、标签" aria-label="搜索标题、地址、分类、标签" @search="search">
           <button class="icon-btn" :disabled="busy" aria-label="搜索"><Search/></button>
         </form>
       </div>
@@ -80,7 +120,30 @@ onMounted(() => load())
         <a v-if="!busy && !applied && filter==='all'" href="#new" class="subtle">写第一篇文章</a>
       </div>
       <template v-else>
-        <article v-for="post in result.items" :key="post.id" class="post-row">
+        <div class="batch-bar">
+          <label><input type="checkbox" :checked="full" :indeterminate="!full&&selected.length>0" :disabled="busy" @change="toggleAll">本页全选</label>
+          <span v-if="!selected.length" class="muted">共 {{ result.total }} 篇</span>
+          <template v-else>
+            <span>已选 {{ selected.length }} 篇</span>
+            <template v-if="filter!=='trash'">
+              <select v-model="action" aria-label="批量操作" :disabled="busy">
+                <template v-for="(label,key) in actions" :key="key">
+                  <option v-if="key!=='restore'" :value="key">{{ label }}</option>
+                </template>
+              </select>
+              <template v-if="action==='category'">
+                <input class="batch-category" list="batch-categories" v-model.trim="category" maxlength="32" aria-label="新分类" placeholder="选择或输入分类" :disabled="busy">
+                <datalist id="batch-categories"><option v-for="name in state.categories" :key="name">{{ name }}</option></datalist>
+              </template>
+            </template>
+            <button class="button ghost" @click="applyBatch" :disabled="busy||(filter!=='trash'&&action==='category'&&!category.trim())">
+              {{ filter==='trash'?'恢复为草稿':'应用' }}
+            </button>
+            <button class="subtle" :disabled="busy" @click="selected=[]">取消选择</button>
+          </template>
+        </div>
+        <article v-for="post in result.items" :key="post.id" class="post-row" :class="{chosen:selected.includes(post.id)}">
+          <input type="checkbox" :value="post.id" v-model="selected" :disabled="busy" :aria-label="'选择《'+post.title+'》'">
           <img v-if="post.cover" :src="post.cover" alt="" loading="lazy">
           <div class="post-info">
             <div class="item-heading">

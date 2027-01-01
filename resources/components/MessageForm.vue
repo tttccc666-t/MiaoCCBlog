@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { play } from '../feedback'
 import { UserRound, Link2, Check, Send } from '@lucide/vue'
 import { errorMessage, request } from '../http'
 
@@ -25,6 +26,7 @@ async function submit() {
       post: props.post, name: name.value.trim(), url: url.value.trim(), message: message.value.trim(), company: company.value,
     })
     success.value = true
+    void play('confirm')
     message.value = ''
   } catch (e) {
     error.value = errorMessage(e)

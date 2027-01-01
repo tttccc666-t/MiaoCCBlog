@@ -1,16 +1,24 @@
 import { createApp } from 'vue'
+import { play } from './feedback'
+import { siteInteraction } from './interaction'
+import Feedback from './components/Feedback.vue'
 import Tools from './components/Tools.vue'
 import MessageForm from './components/MessageForm.vue'
 import { request } from './http'
 import '@fontsource/orbitron/latin-900.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './styles/base.css'
+import './styles/feedback.css'
 import './styles/site.css'
 import './styles/reader.css'
 import './styles/community.css'
+import './styles/console.css'
 
 const controls = document.querySelector<HTMLElement>('#site-tools')
 if (controls) createApp(Tools, {nav: JSON.parse(controls.dataset.nav!), active: controls.dataset.active}).mount(controls)
+const cassette=document.getElementById('sound-dock')
+if (cassette) createApp(Feedback,{deck:true}).mount(cassette)
+siteInteraction()
 const form = document.querySelector<HTMLElement>('#message-form')
 if (form) createApp(MessageForm, {post: Number(form.dataset.post) || null}).mount(form)
 const actions = document.querySelector<HTMLElement>('#post-actions')
@@ -44,6 +52,7 @@ document.querySelectorAll<HTMLElement>('.prose pre').forEach(pre => {
     try {
       await navigator.clipboard.writeText(code.innerText)
       copy.textContent = '已复制'
+      void play('drop')
     } catch {
       const range = new Range()
       range.selectNodeContents(code)
@@ -66,6 +75,7 @@ if (note) {
   close.hidden = false
   close.addEventListener('click', () => {
     note.hidden = true
+    void play('snap')
     try { localStorage.setItem('miaocc-notice',note.dataset.note!) } catch { /* one visit only */ }
   })
 }
@@ -76,6 +86,7 @@ async function copyUrl(url: string, label: HTMLElement) {
     const text = label.dataset.before || label.textContent
     label.dataset.before = text || ''
     label.textContent = '已复制'
+    void play('drop')
     setTimeout(() => { label.textContent = text }, 2000)
   } catch { window.prompt('复制链接', url) }
 }

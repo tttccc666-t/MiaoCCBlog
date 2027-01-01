@@ -20,6 +20,17 @@ final class Web
     {
         $site = $this->site;
         $config = $site->config;
+        if ($path === '/me' || $path === '/me/') {
+            Http::headers(true);
+            if (in_array($method, ['GET','HEAD'], true)) {
+                $destination = (new StudioBookmark($this->db, $site))->destination();
+                if ($destination !== null) {
+                    header('Location: ' . $destination, true, 303);
+                    return;
+                }
+            }
+            // Unknown browsers get the ordinary missing page, never a sign-in hint.
+        }
         if (str_starts_with($path, '/studio-')) {
             $auth = new Auth($this->db, $site);
             $entrance = $auth->entrance();

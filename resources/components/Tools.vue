@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { BookMarked, Search, Moon, Sun, Menu, X, ArrowUpRight, CornerDownLeft, LoaderCircle } from '@lucide/vue'
+import { SquarePen, BookMarked, Search, Moon, Sun, Menu, X, ArrowUpRight, CornerDownLeft, LoaderCircle } from '@lucide/vue'
+import Feedback from './Feedback.vue'
+import { play } from '../feedback'
+import { hasEntry, pulse } from '../interaction'
 import { request, errorMessage } from '../http'
 
 defineProps<{ nav: Record<string,string>; active: string }>()
 type Result = { title: string; url: string; category: string; published_at: number }
 const dark = ref(document.documentElement.dataset.theme === 'night')
+const entryEnabled=ref(hasEntry())
+function syncEntry() {entryEnabled.value=hasEntry()}
 const panel = ref<HTMLDialogElement>()
 const search = ref<HTMLInputElement>()
 const menu = ref(false)
@@ -18,13 +23,27 @@ const date = (timestamp: number) => new Date(timestamp*1000).toLocaleDateString(
 let controller: AbortController | undefined
 let timer: ReturnType<typeof setTimeout>
 
-function toggleTheme() {
+const home=document.body.classList.contains('home')
+const emptyHome=home && !!document.querySelector('#posts .empty-view .empty-link')
+// Use only public content identifiers. The browser keeps the fragment across /me's redirect.
+const {kind,id}=document.getElementById('site-tools')!.dataset
+const editing=kind==='post'?{label:'编辑本文',route:'edit'}:
+  kind==='moment'?{label:'编辑说说',route:'moments'}:
+  kind==='page'?{label:'编辑页面',route:'pages'}:null
+const shortcut=editing && id && /^[1-9]\d*$/.test(id)
+  ? {name:editing.label,href:'/me#'+editing.route+'/'+id}
+  : {name:'写文章',href:'/me#new'}
+const pen=editing?shortcut:{name:'管理中心',href:'/me'}
+function toggleTheme(event:MouseEvent) {
+  pulse(event.currentTarget as HTMLButtonElement,true)
+  void play('sweep')
   dark.value = !dark.value
   const theme = dark.value ? 'night' : 'day'
   document.documentElement.dataset.theme = theme
   try { localStorage.setItem('miaocc-theme', theme) } catch { /* usable without storage */ }
 }
 async function open(isMenu = false) {
+  void play('tap')
   menu.value = isMenu
   await nextTick()
   panel.value?.showModal()
@@ -72,25 +91,40 @@ function keyboard(event: KeyboardEvent) {
     open()
   }
 }
-onMounted(() => window.addEventListener('keydown', keyboard))
+onMounted(() => {
+  window.addEventListener('keydown', keyboard)
+  window.addEventListener('storage',syncEntry)
+  window.addEventListener('pageshow',syncEntry)
+})
 onBeforeUnmount(() => {
   clearTimeout(timer)
   controller?.abort()
   window.removeEventListener('keydown', keyboard)
+  window.removeEventListener('storage',syncEntry)
+  window.removeEventListener('pageshow',syncEntry)
 })
 </script>
 
 <template>
+  <Teleport v-if="entryEnabled && emptyHome" to="#posts .empty-view">
+    <a class="empty-link author-write" href="/me#new">写第一篇文章 <SquarePen :size="18"/></a>
+  </Teleport>
+  <a v-if="entryEnabled" class="nav-tool entry-tool" :href="pen.href" :aria-label="pen.name" :title="editing?pen.name:'管理中心 · Alt + M'"><SquarePen/></a>
   <a class="nav-tool nav-shelf" href="/library" aria-label="我的书架" title="我的书架" :aria-current="active==='/library' ? 'page' : undefined"><BookMarked/></a>
   <button class="nav-tool" aria-label="搜索文章" title="搜索文章  /" @click="open()"><Search/></button>
-  <button class="nav-tool" :aria-label="dark ? '切换到日间模式' : '切换到夜间模式'" :aria-pressed="dark" @click="toggleTheme">
+  <Feedback v-if="!home"/>
+  <button class="nav-tool theme-switch" :aria-label="dark ? '切换到日间模式' : '切换到夜间模式'" :aria-pressed="dark" @click="toggleTheme">
     <Sun v-if="dark"/><Moon v-else/>
   </button>
   <button class="nav-tool menu-control" aria-label="打开导航" @click="open(true)"><Menu/></button>
   <Teleport to="body">
-    <dialog ref="panel" class="site-dialog" :aria-label="menu ? '网站导航' : '搜索文章'" @click.self="panel?.close()" @keydown.esc.prevent="panel?.close()">
+    <dialog ref="panel" class="site-dialog" @close="play('snap')" :aria-label="menu ? '网站导航' : '搜索文章'" @click.self="panel?.close()" @keydown.esc.prevent="panel?.close()">
       <div v-if="menu" class="mobile-nav">
         <div><strong>导航</strong><button aria-label="关闭导航" @click="panel?.close()"><X/></button></div>
+        <template v-if="entryEnabled">
+          <a href="/me">管理中心 <ArrowUpRight/></a>
+          <a :href="shortcut.href">{{ shortcut.name }} <SquarePen/></a>
+        </template>
         <a v-for="(name, path) in nav" :key="path" :href="String(path)" :aria-current="active === path ? 'page' : undefined" @click="panel?.close()">
           {{ name }} <ArrowUpRight/>
         </a>
@@ -114,6 +148,10 @@ onBeforeUnmount(() => {
               <CornerDownLeft :size="17"/>
             </a>
           </template>
+        </div>
+        <div v-if="entryEnabled && !term.trim()" class="author-actions">
+          <a href="/me" class="open-all">管理中心 <ArrowUpRight :size="18"/></a>
+          <a :href="shortcut.href" class="open-all">{{ shortcut.name }} <SquarePen :size="18"/></a>
         </div>
         <a v-if="term.trim() && results.length" class="open-all" :href="'/search?q=' + encodeURIComponent(term.trim())">
           查看全部结果 <ArrowUpRight :size="18"/>

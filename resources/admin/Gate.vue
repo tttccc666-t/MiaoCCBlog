@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue'
-import { ArrowRight } from '@lucide/vue'
+import { ArrowRight, Eye, EyeOff } from '@lucide/vue'
 import Account from './Account.vue'
 import { api, state, type AdminState } from './state'
 import { errorMessage } from '../http'
 
 const username = ref('')
 const password = ref('')
+const show=ref(false)
+const remember=ref(state.bookmark!==0)
 const code = ref('')
 const codeInput = ref<HTMLInputElement>()
 const needsCode = ref(false)
@@ -17,7 +19,7 @@ async function login() {
   error.value = ''
   busy.value = true
   try {
-    const next = await api<AdminState & {needsCode?:boolean}>('login', {username:username.value, password:password.value, code:code.value})
+    const next = await api<AdminState & {needsCode?:boolean}>('login', {username:username.value, password:password.value, code:code.value, remember:remember.value})
     if (next.needsCode) {
       needsCode.value = true
       await nextTick()
@@ -46,7 +48,17 @@ async function login() {
         </template>
         <template v-else>
         <label class="field">用户名<input v-model.trim="username" required autocomplete="username" maxlength="40" autofocus></label>
-        <label class="field">密码<input v-model="password" required type="password" autocomplete="current-password"></label>
+        <div class="field">
+          <label for="gate-password">密码</label>
+          <div class="password-field">
+            <input id="gate-password" v-model="password" required :type="show?'text':'password'" autocomplete="current-password">
+            <button class="icon-btn" type="button" :aria-label="show?'隐藏密码':'显示密码'" @click="show=!show"><EyeOff v-if="show"/><Eye v-else/></button>
+          </div>
+        </div>
+        <div class="login-option">
+          <label><input type="checkbox" v-model="remember" aria-describedby="entry-hint">在此浏览器记住入口</label>
+          <small id="entry-hint">长按站点头像即可打开。公用设备请取消勾选。</small>
+        </div>
         </template>
         <p class="error" v-if="error" role="alert">{{ error }}</p>
         <button class="button" :disabled="busy">{{ busy ? '验证中…' : '登录' }}<ArrowRight/></button>

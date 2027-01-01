@@ -17,6 +17,7 @@ final class Studio
     {
         $data = $this->auth->state() + [
             'siteName' => $this->site->config['name'],
+            'bookmark' => (new StudioBookmark($this->db, $this->site))->expiry(),
             'logo' => $this->site->config['logo'] ?: Art::path('avatar'),
         ];
         if ($data['authenticated'] && !$data['mustChange']) {
@@ -40,7 +41,8 @@ final class Studio
             }
             $this->auth->authorize();
             return match ($endpoint) {
-                'overview' => (new Overview($this->db))->data(),
+                'overview' => (new Overview($this->db))->data((int)(Http::query('range', 2) ?: 14)),
+                'lookup' => $this->lookup(Http::query('q')),
                 'entries' => (new Entries($this->db))->listing(Http::query('kind'), Input::page(Http::query('page')), true, Http::query('state')==='trash'),
                 'entry' => (new Entries($this->db))->edit((int)Http::query('id')),
                 'images' => (new Library($this->db))->listing(Input::page(Http::query('page')), Http::query('q',140)),
@@ -70,6 +72,7 @@ final class Studio
         }
         $this->auth->authorize();
         return match ($endpoint) {
+            'bookmark' => ['bookmark'=>$this->auth->bookmark(($data['enabled'] ?? false) === true)],
             'security' => $this->auth->security($data),
             'autosave' => (new Writing($this->db))->autosave($data),
             'discard' => (new Writing($this->db))->discard($data['token'] ?? ''),
@@ -78,14 +81,43 @@ final class Studio
             'image-edit' => (new Library($this->db))->describe($data),
             'image-delete' => (new Library($this->db))->remove((int)($data['id'] ?? 0)),
             'save' => $this->posts->save($data),
+            'batch' => $this->posts->batch($data),
             'transition' => $this->posts->transition($data),
             'moderate' => $this->discussion->moderate($data),
             'settings', 'links' => $this->site->update($endpoint,$data),
             'upload' => Media::upload($this->db),
-            'preview' => ['html' => Markdown::html(Input::text($data['body'] ?? '', 150000, '正文'))],
+            'preview' => $this->preview($data),
             'export' => $this->export(),
             default => throw new Problem('页面不存在。', 404),
         };
+    }
+
+    private function preview(array $data): array
+    {
+        $result = ['html'=>Markdown::html(Input::text($data['body'] ?? '',150000,'正文'))];
+        if (!empty($data['cover'])) {
+            $path = Media::validate($this->db, $data['cover']);
+            $result['frame'] = (new Library($this->db))->frames([$path])[$path] ?? null;
+        }
+        return $result;
+    }
+
+    /** The command palette may include private drafts. Never reuse public search here. */
+    private function lookup(string $q): array
+    {
+        $term = trim($q);
+        $items = $this->db->rows("SELECT * FROM (
+            SELECT id,'post' AS kind,title,status,published_at,updated_at
+            FROM posts p WHERE deleted_at IS NULL AND (?1='' OR instr(lower(title),lower(?1))
+                OR instr(lower(category),lower(?1)) OR instr(lower(slug),lower(?1))
+                OR EXISTS(SELECT 1 FROM post_tags t WHERE t.post_id=p.id AND instr(lower(t.tag),lower(?1))))
+            UNION ALL
+            SELECT id,kind,CASE WHEN title='' THEN substr(body,1,60) ELSE title END,
+                CASE WHEN published_at IS NULL THEN 'draft' ELSE 'published' END,published_at,updated_at
+            FROM entries WHERE deleted_at IS NULL AND (?1='' OR instr(lower(title),lower(?1))
+                OR instr(lower(slug),lower(?1)) OR (kind='moment' AND instr(lower(body),lower(?1))))
+        ) ORDER BY updated_at DESC,id DESC LIMIT 8", [$term]);
+        return ['items'=>$items];
     }
 
     private function export(): array

@@ -1,0 +1,8 @@
+{
+  "tap":     {"label":"轻叩","start":0.070,"duration":0.239},
+  "drop":    {"label":"水滴","start":0.574,"duration":0.207},
+  "shimmer": {"label":"星光","start":1.046,"duration":0.298},
+  "snap":    {"label":"合拢","start":1.609,"duration":0.185},
+  "sweep":   {"label":"掠过","start":2.059,"duration":0.541},
+  "confirm": {"label":"完成","start":2.865,"duration":0.958}
+}

@@ -156,3 +156,10 @@ CREATE TABLE IF NOT EXISTS image_focus (
 CREATE VIEW IF NOT EXISTS image_info AS
     SELECT i.*,COALESCE(f.x,50) AS x,COALESCE(f.y,CASE WHEN i.height>i.width THEN 21 ELSE 50 END) AS y
     FROM images i LEFT JOIN image_focus f ON f.image_id=i.id;
+
+-- Browser bookmarks only reveal the login page. These tokens cannot establish a session.
+CREATE TABLE IF NOT EXISTS studio_bookmarks (
+    digest TEXT PRIMARY KEY,
+    version INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+);

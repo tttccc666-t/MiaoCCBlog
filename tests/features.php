@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Miao\{Auth,Backup,Database,Discussion,Entries,Feeds,Input,Library,Overview,Posts,Problem,Search,SecondFactor,Site,Studio,Writing};
+use Miao\{Auth,Backup,Database,Discussion,Entries,Feeds,Input,Library,Overview,Posts,Problem,Search,SecondFactor,Site,Studio,StudioBookmark,Writing};
 use OTPHP\TOTP;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -80,6 +80,35 @@ try {
     $private = $posts->save(['title'=>'草稿','body'=>'秘密','category'=>'技术']);
     $scheduled = $posts->save(['title'=>'未来','body'=>'隐藏','category'=>'技术','published_at'=>time()+3600,'status'=>'published']);
     check(array_column($posts->related($a),'slug')===['second'],'Related posts are public only, excluding self');
+    $found = $posts->manage(['q'=>'PhP']);
+    check($found['total']===2 && $posts->manage(['q'=>'第一篇'])['total']===1,'Admin filters tags and address');
+    $one = $posts->save(['title'=>'批量处理测试一','body'=>'test','category'=>'原分类','tags'=>['test']]);
+    $two = $posts->save(['title'=>'批量处理测试二','body'=>'another','status'=>'published']);
+    $batch = ['items'=>[$one,$two],'action'=>'category','category'=>'新分类'];
+    rejects(fn()=>$posts->batch(['items'=>[],'action'=>'draft']));
+    rejects(fn()=>$posts->batch(['items'=>array_fill(0,16,$one),'action'=>'draft']));
+    rejects(fn()=>$posts->batch(['items'=>[$two,$two],'action'=>'trash']));
+    rejects(fn()=>$posts->batch(['items'=>[$two],'action'=>'delete']));
+    rejects(fn()=>$posts->batch(['items'=>[$two],'action'=>'category','category'=>'  ']));
+    rejects(fn()=>$posts->batch(['items'=>[$two],'action'=>'publish']));
+    rejects(fn()=>$posts->batch(['items'=>['bad'],'action'=>'draft']));
+    $two = $posts->save([...$two,'body'=>'revision two']);
+    rejects(fn()=>$posts->batch($batch),409);
+    check($posts->edit($one['id'])['category']==='原分类' && !$writer->versions($one['id']),'Rollback includes version snapshots');
+    $selection = fn()=>['items'=>[$posts->edit($one['id']),$posts->edit($two['id'])]];
+    check($posts->batch($selection()+$batch)['count']===2,'Apply to both');
+    check($posts->edit($two['id'])['category']==='新分类' && $writer->snapshot($one['id'],1)['category']==='原分类','Bulk categorize preserves history');
+    $posts->batch($selection()+['action'=>'comments-off']);
+    check(!$posts->edit($one['id'])['comments_enabled'] && $posts->edit($two['id'])['status']==='published','Bulk close comments retains visibility');
+    $posts->batch($selection()+['action'=>'comments-on']);
+    check($posts->edit($two['id'])['comments_enabled'],'Bulk enable comments');
+    $posts->batch($selection()+['action'=>'draft']);
+    check(!$posts->find($two['slug']),'Bulk withdrawal');
+    $posts->batch($selection()+['action'=>'trash']);
+    $posts->batch(['items'=>$posts->manage(['state'=>'trash'])['items'],'action'=>'restore']);
+    check($posts->edit($one['id'])['status']==='draft' && !$posts->find($two['slug']),'Bulk restoration is always private');
+    $posts->batch($selection()+['action'=>'trash']);
+    foreach ($posts->manage(['state'=>'trash'])['items'] as $item) $posts->transition([...$item,'action'=>'delete']);
     $tokenA = bin2hex(random_bytes(16));
     $tokenB = bin2hex(random_bytes(16));
     $writer->autosave([...$a,'token'=>$tokenA,'body'=>'窗口一','cover'=>$file]);
@@ -182,15 +211,51 @@ try {
     check(count($overview['days'])===14 && array_sum($overview['days'])===3 && $overview['popular'][0]['views']===2,'Aggregate only published page views');
     check($overview['scheduled']===1 && $overview['published']===1,'Dashboard distinguishes drafts and schedules');
 
+    $db->run("INSERT INTO daily_views(day,section,views) VALUES(?,'home',10)",[date('Y-m-d',time()-86400*8)]);
+    $db->run("INSERT INTO daily_views(day,section,views) VALUES(?,'home',11)",[date('Y-m-d',time()+86400)]);
+    $week = $stats->data(7);
+    check($week['previous']===10 && array_sum($week['days'])===3 && count($week['days'])===7, 'Previous period excludes today, future and non-adjacent days');
+    check($week['detail'][date('Y-m-d')]['post']===2 && $week['detail'][date('Y-m-d')]['moment']===1, 'Views by content type');
+    check(count($stats->data(90)['days'])===90 && array_sum($stats->data(30)['days'])===13, 'Month and ninety days use real event counts');
+    rejects(fn()=>$stats->data(6));
     $auth = new Auth($db,$site);
     $auth->start();
     $studio = new Studio($db,$site,$auth,$posts,new Discussion($db,$site));
-    foreach (['overview','entries','entry','images','image-usage','versions','snapshot','copies','recover'] as $endpoint) {
+    foreach (['overview','lookup','entries','entry','images','image-usage','versions','snapshot','copies','recover'] as $endpoint) {
         rejects(fn()=>$studio->api($endpoint,'GET'),401);
     }
+    $shortcut = new StudioBookmark($db,$site);
+    $cookie = '__Host-miao-desk';
+    check($shortcut->destination()===null && $shortcut->expiry()===null, 'Unknown browsers do not get a destination');
+    rejects(fn()=>$auth->bookmark(true),401);
     $login = ['username'=>'owner','password'=>$password];
     $state=$auth->login($login);
     check($state['authenticated'],'Password login before enrollment');
+    $_GET['q']='草稿';
+    $matches = $studio->api('lookup','GET')['items'];
+    unset($_GET['q']);
+    check(in_array($private['id'],array_column(array_filter($matches,fn($m)=>$m['kind']==='post'),'id'),true)
+        && !isset($matches[0]['body']), 'Admin-only title lookup includes private drafts, not their contents');
+    check($auth->bookmark(true) > time() && $shortcut->destination()==='/local-test','Personal browser can find the gate');
+    $saved=$_COOKIE[$cookie];
+    check($db->value('SELECT digest FROM studio_bookmarks') !== $saved,'Browser token is not stored verbatim');
+    check(!str_contains(Input::json($studio->data()),$saved),'API never returns the HttpOnly token');
+    $auth->logout();
+    check($shortcut->destination()==='/local-test' && !$auth->state()['authenticated'],'Bookmarks never log in');
+    rejects(fn()=>$studio->api('overview','GET'),401);
+    $_COOKIE[$cookie]=str_repeat('5',48);
+    check($shortcut->destination()===null,'Unrecognized markers do not resolve');
+    $_COOKIE[$cookie]=$saved;
+    $db->run('UPDATE studio_bookmarks SET expires_at=?',[time()-5]);
+    check($shortcut->destination()===null,'Expired marker cannot find the address');
+    $auth->login($login+['remember'=>true]);
+    $issued=$_COOKIE[$cookie];
+    check($issued!==$saved && $shortcut->destination()==='/local-test','Renew device on login');
+    check($auth->bookmark(false)===0 && $shortcut->expiry()===0 && $shortcut->destination()===null,'Disable bookmark');
+    $_COOKIE[$cookie]=$issued;
+    check($shortcut->destination()===null,'Revoked marker remains invalid');
+    $auth->bookmark(true);
+    $state=$auth->state();
     rejects(fn()=>$auth->security(['action'=>'begin','current'=>'wrong']));
     $start=$auth->security(['action'=>'begin','current'=>$password]);
     $factor = new SecondFactor($db);
@@ -219,9 +284,19 @@ try {
     rejects(fn()=>$factor->check($enabled['codes'][3]));
     $disabled = $auth->security(['action'=>'disable','current'=>$password,'code'=>$changed['codes'][0]]);
     check(!$disabled['security']['enabledAt'] && $disabled['security']['remaining']===0,'Reset removes factor and all recovery codes');
+    $before=$_COOKIE[$cookie];
     $oldVersion = $_SESSION['version'];
     $auth->security(['action'=>'revoke','current'=>$password]);
     check($_SESSION['version']>$oldVersion,'Old login sessions revoked');
+    $after=$_COOKIE[$cookie];
+    check($after!==$before && $shortcut->destination()==='/local-test','Revocation keeps only this device shortcut');
+    $_COOKIE[$cookie]=$before;
+    check($shortcut->destination()===null,'A prior marker cannot reveal the address');
+    $_COOKIE[$cookie]=$after;
+    $auth->change(['current'=>$password,'username'=>'writer','password'=>bin2hex(random_bytes(14))]);
+    check($_COOKIE[$cookie]!==$after && $shortcut->destination()==='/local-test','Credentials change rotates marker');
+    $db->run('UPDATE admin SET version=version+1');
+    check($shortcut->destination()===null,'CLI login reset invalidates current markers');
     $auth->logout();
     session_destroy();
     new Database($dir,true);

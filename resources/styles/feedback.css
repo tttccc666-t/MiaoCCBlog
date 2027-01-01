@@ -1,0 +1,36 @@
+.feedback-sheet {
+  color:var(--ink);background:var(--paper);font:15px/1.6 var(--text);border:0;border-radius:18px;
+  width:min(416px,calc(100% - 32px));max-height:90dvh;overflow:auto;padding:0;
+  box-shadow:0 24px 96px #00142b38;font-variant-numeric:tabular-nums
+}
+.feedback-sheet::backdrop {background:#06152559;backdrop-filter:blur(5px)}
+.feedback-sheet>div {padding:20px 24px 24px}
+.feedback-sheet header,.feedback-sheet label,.fx-level {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.feedback-sheet h2 {font:700 20px/1.4 var(--text)}
+.feedback-sheet label,.fx-samples p {font-weight:600}
+.feedback-sheet button {display:grid;place-items:center}
+.feedback-sheet .fx-close {width:36px;height:36px;margin-right:-8px;border-radius:8px}
+.fx-close:hover {background:var(--soft)}
+.fx-control,.fx-samples {border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.fx-level {margin-top:12px;gap:12px}
+.fx-level svg,.fx-close svg {width:20px;height:20px}
+.fx-level output {min-width:44px;text-align:right;font-size:14px}
+.feedback-sheet .fx-level input[type=range] {flex:1;cursor:pointer;padding:0;accent-color:var(--accent);box-shadow:none;height:32px}
+.feedback-sheet .fx-level input:focus-visible {outline:2px solid var(--accent)}
+.feedback-sheet [role=switch] {width:42px;height:24px;background:var(--muted);border-radius:20px;justify-content:start;transition:background .2s}
+.feedback-sheet [role=switch]::after {content:"";width:18px;height:18px;border-radius:50%;margin:3px;background:#fff;transition:transform .22s cubic-bezier(.16,1,.3,1)}
+.feedback-sheet [role=switch][aria-checked=true] {background:var(--accent)}
+.feedback-sheet [role=switch][aria-checked=true]::after {transform:translateX(18px)}
+.feedback-sheet .fx-samples>div {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.feedback-sheet .fx-samples button {font-size:14px;min-height:40px;border-radius:8px;background:var(--soft);transition:background .16s,transform .18s}
+.fx-samples button:hover,.fx-samples button.hit {color:var(--accent);background:var(--wash)}
+.fx-samples button.hit {transform:translateY(-2px)}
+.feedback-sheet small {display:block;color:var(--muted);font-size:13px;margin-top:8px}
+.feedback-sheet .fx-error {color:var(--error);font-size:14px;margin-top:8px}
+@keyframes open-sheet {from{opacity:0;transform:translateY(10px) scale(.98)}}
+@keyframes reveal-veil {from{opacity:0}}
+:is(.feedback-sheet,.studio-modal,.site-dialog)[open] {animation:open-sheet .26s cubic-bezier(.16,1,.3,1)}
+:is(.feedback-sheet,.studio-modal,.site-dialog)[open]::backdrop {animation:reveal-veil .2s ease}
+:root[data-motion=reduced] {scroll-behavior:auto!important}
+:root[data-motion=reduced] *,:root[data-motion=reduced] *::before,:root[data-motion=reduced] *::after,
+:root[data-motion=reduced] dialog::backdrop {animation:none!important;transition:none!important;scroll-behavior:auto!important}

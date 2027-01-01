@@ -180,3 +180,76 @@ img[role=button] {cursor:zoom-in}
 .search-hits h2 {font-size:clamp(18px,2vw,24px);margin-block:4px;line-height:1.45}
 .search-hits p {font-size:15px;color:var(--copy);overflow-wrap:anywhere}
 .search-hits mark {color:var(--accent);background:var(--wash);border-radius:4px}
+
+/* Personal excerpts */
+::highlight(current-clip) {background:#a5f4e1;color:#132c40}
+.save-clip,.clip-status {
+  position:fixed;z-index:6;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;
+  border-radius:9px;background:var(--ink);color:var(--paper);padding:7px 16px;
+  transform:translateX(-50%);font-size:15px;font-weight:600;box-shadow:0 5px 18px #0728411c;animation:reveal-veil .16s
+}
+.save-clip svg,.clip-source svg,.journal-actions svg {height:17px;width:17px;flex:none}
+.save-clip:hover {color:var(--aqua)}
+.clip-status {z-index:8;bottom:36px;left:50%;width:max-content;max-width:92vw}
+.site-dialog.clipping {inset:0;margin:auto;max-height:85dvh;overflow:auto;width:min(540px,92vw)}
+.clipping>div {padding:20px 24px 24px}
+.clipping header,.clipping footer,.journal-actions,.clip-source {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.clipping h2 {font-size:20px}
+.clipping header button,.journal-actions button {min-width:36px;height:36px;color:var(--muted)}
+.clipping footer {margin-top:16px}
+.clipping small,.journal small {color:var(--muted)}
+.clipping form blockquote {max-height:32vh;overflow:auto;margin:16px 0}
+.journal ul {list-style:none;padding:0}
+.journal li {padding:20px 0 12px;border-bottom:1px dashed var(--line)}
+.journal blockquote,.clipping blockquote {line-height:1.8;background:var(--soft);padding:14px 18px;border-left:3px solid var(--aqua);border-radius:0 10px 10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.journal .clip-memo,.journal textarea {margin:14px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.journal .shelf-empty {min-height:200px}
+.journal-actions {justify-content:flex-end;margin-top:10px;font-size:14px}
+.journal-actions button:hover,.journal-actions a:hover,.clipping header button:hover {color:var(--accent)}
+.journal-actions .button {min-height:36px;color:white}
+.journal-actions .button:hover {color:white}
+.clip-source,.journal-actions .clip-source {justify-content:flex-start;gap:4px;min-width:0;margin-right:auto;text-align:left;color:var(--accent);font-weight:600}
+.clip-source span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.clipping>div>.clip-source {width:fit-content;margin:18px auto 0;font-size:15px}
+@media (max-width:560px) {
+  .shelf-bar {column-gap:14px}
+  .shelf-bar button {font-size:14px;gap:4px}
+  .shelf-bar span {font-size:12px;padding-inline:4px}
+  .journal-actions {gap:4px}
+  .clipping>div {padding:16px}
+  .clipping footer .button {font-size:15px;padding-inline:12px}
+}
+@media print {
+  .clip-status,.save-clip,.site-dialog {display:none!important}
+}
+
+/* Keep the existing in-flow article outline on mobile and without JavaScript. */
+.side-outline {display:none}
+.post {position:relative}
+#article-body :is(h1,h2,h3,h4)[id] {scroll-margin-block-start:30px}
+.return-top::before {
+  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  background:conic-gradient(var(--aqua) var(--read),transparent var(--read));mask-image:radial-gradient(transparent 60%,black 62%)
+}
+.return-top svg {transition:transform .2s ease}
+.return-top:hover svg {transform:translateY(-2px)}
+@media screen and (min-width:1320px) {
+  body:not(.reading-focus) .post:has(.side-outline) .outline {display:none}
+  body:not(.reading-focus) .side-outline {
+    --gutter:clamp(36px,4.2vw,82px);position:absolute;top:60px;bottom:0;display:block;
+    left:calc(100% + var(--gutter));width:min(218px,calc(50vw - 50% - var(--gutter) - 32px));
+    font-size:14px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums
+  }
+  .side-outline>div {position:sticky;top:60px}
+  .index-head {display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;font-weight:700}
+  .index-head svg {height:20px;width:20px;color:var(--accent)}
+  .index-head span {margin-left:auto;font:600 13px/1.4 var(--mono);color:var(--accent)}
+  .index-meter {height:3px;background:var(--line);margin:14px 0 16px}
+  .index-meter div {height:100%;background:var(--aqua);transform-origin:left}
+  .side-outline nav {max-height:calc(100dvh - 190px);overflow:auto;scrollbar-width:thin;position:relative}
+  .side-outline a {display:block;padding:6px 8px 6px 14px;border-left:2px solid var(--line);transition:color .16s}
+  .side-outline a.level-3 {padding-left:28px}
+  .side-outline a:is(:hover,[aria-current]) {color:var(--accent)}
+  .side-outline a[aria-current] {background:linear-gradient(90deg,var(--soft),transparent);font-weight:600;border-color:var(--aqua)}
+  .side-outline a:focus-visible {outline-offset:-3px}
+}

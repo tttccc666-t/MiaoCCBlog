@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Search, Images, UploadCloud, Check, Trash2, Copy, ExternalLink, X } from '@lucide/vue'
-import { api, report, notify, upload, humanSize, useChanges, dateText, type Picture } from './state'
+import { api, report, notify, upload, pendingUpload, humanSize, useChanges, dateText, type Picture } from './state'
 import { errorMessage } from '../http'
 import Pager from './Pager.vue'
 const props = defineProps<{picker?:boolean}>()
@@ -95,7 +95,13 @@ async function copyLink(path:string) {
   try { await navigator.clipboard.writeText(link); notify('图片地址已复制') }
   catch { window.prompt('复制图片地址',link) }
 }
-onMounted(()=>load())
+onMounted(()=>{
+  if (!props.picker && pendingUpload.value) {
+    const files=pendingUpload.value
+    pendingUpload.value=undefined
+    uploadFiles(files)
+  } else load()
+})
 </script>
 <template>
   <div class="media-grid" :class="{picking:picker}" @dragover.prevent @drop.prevent="uploadFiles($event.dataTransfer?.files)">

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, Code, ImagePlus, Quote, List, ListOrdered, ListChecks, X, ExternalLink, LoaderCircle } from '@lucide/vue'
+import { Monitor, Smartphone, CalendarDays, Folder, Clock3, Search, History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, Code, ImagePlus, Quote, List, ListOrdered, ListChecks, X, ExternalLink, LoaderCircle } from '@lucide/vue'
 import { state, api, upload, notify, report, useChanges, dateText, articleUrl, downloadText, type Picture, type Post, type RestoredCopy } from './state'
 import { errorMessage } from '../http'
 import ImageField from './ImageField.vue'
 
 import MediaPicker from './MediaPicker.vue'
 import HistoryDialog from './HistoryDialog.vue'
+import TextFinder from './TextFinder.vue'
 import { useAutosave } from './versions'
 
 const props = defineProps<{id?:number;recover?:string}>()
@@ -21,6 +22,14 @@ const tag = ref('')
 const when = ref('')
 const text = ref<HTMLTextAreaElement>()
 const title = ref<HTMLInputElement>()
+const matchLayer=ref<HTMLDivElement>()
+const searching=ref(false)
+const finder=ref<InstanceType<typeof TextFinder>>()
+function findText() {
+  if (preview.value || busy.value) return
+  if (searching.value) finder.value?.focus()
+  else searching.value=true
+}
 const picker = ref<HTMLInputElement>()
 const markdown = ref<HTMLInputElement>()
 const choose = ref(false)
@@ -30,6 +39,8 @@ const loading = ref(true)
 const saving = ref(false)
 const uploading = ref(0)
 const preview = ref(false)
+const phone = ref(false)
+const frame = ref<{position:string;alt:string}>()
 const html = ref('')
 const rendering = ref(false)
 const loadError = ref('')
@@ -123,9 +134,11 @@ function update(item:Post) {
 async function load() {
   loading.value = true
   loadError.value = ''
+  searching.value=false
   mode('edit')
   try {
     update(props.id ? await api<Post>('post?id='+props.id) : empty())
+    if (wide.matches && preferSplit()) mode('split')
     if (props.recover) historyOpen.value=true
   } catch (e) { loadError.value = errorMessage(e) }
   finally { loading.value = false }
@@ -147,13 +160,17 @@ function tagKey(event:KeyboardEvent) {
 function shortcut(event:KeyboardEvent) {
   if (document.querySelector('dialog[open]')) return
   if (event.key==='Escape') {
-    if (focused.value) focused.value=false
+    if (searching.value) finder.value?.close()
+    else if (focused.value) focused.value=false
     else if (split.value || preview.value) mode('edit')
   }
   if ((!event.ctrlKey && !event.metaKey) || event.isComposing) return
   if (event.key.toLowerCase()==='s') {
     event.preventDefault()
     if (!loading.value && !loadError.value) save(post.value.status)
+  } else if (event.key.toLowerCase()==='f' && (event.target===text.value || searching.value)) {
+    event.preventDefault()
+    findText()
   } else if (event.target===text.value && ['b','i'].includes(event.key.toLowerCase())) {
     event.preventDefault()
     format(buttons[event.key.toLowerCase()==='b'?2:3])
@@ -245,24 +262,47 @@ function cancelPreview() {
   renderRequest?.abort()
   rendering.value = false
 }
+function preferSplit() {
+  const fallback=innerWidth>=1320
+  try {
+    const last=localStorage.getItem('miaocc-editor')
+    return last ? last==='split' : fallback
+  } catch {return fallback}
+}
+function chooseMode(next:'edit'|'preview'|'split') {
+  if (wide.matches && next!=='preview') {
+    try {localStorage.setItem('miaocc-editor',next)} catch { /* current session */ }
+  }
+  mode(next)
+}
 function mode(next:'edit'|'preview'|'split') {
   cancelPreview()
   preview.value = next==='preview'
   split.value = next==='split' && wide.matches
-  if (preview.value || split.value) void showPreview()
+  if (preview.value) searching.value=false
+  if (preview.value || (split.value && post.value.body)) void showPreview()
+  else html.value=''
 }
 function resize() {
   if (split.value && !wide.matches) mode('edit')
+  else if (wide.matches && preferSplit() && !preview.value) mode('split')
 }
 async function showPreview() {
   const controller = new AbortController()
   renderRequest = controller
   rendering.value = true
   try {
-    const data = await api<{html:string}>('preview',{body:post.value.body},controller.signal)
+    const data=await api<{html:string;frame?:{position:string;alt:string}}>('preview',{
+      body:post.value.body,cover:preview.value?post.value.cover:undefined,
+    },controller.signal)
     if (controller.signal.aborted) return
+    frame.value=data.frame
     html.value = data.html
     await nextTick()
+    renderedBody.value?.querySelectorAll<HTMLAnchorElement>('a[href]:not([href^="#"])').forEach(link=>{
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+    })
     if (renderedBody.value?.querySelector('.prose pre code[class*=language-]')) {
       const { highlight } = await import('../syntax')
       if (!controller.signal.aborted) highlight()
@@ -277,14 +317,17 @@ async function showPreview() {
     if (renderRequest===controller) rendering.value=false
   }
 }
+watch(()=>post.value.cover,()=>{ if (preview.value) {cancelPreview();void showPreview()} })
 watch(()=>post.value.body,()=>{
   if (!preview.value && !split.value) return
   cancelPreview()
+  if (!post.value.body) {html.value=''; return}
   previewTimer=setTimeout(showPreview,450)
 })
 async function save(status:Post['status']) {
   if (busy.value) return
   if (!post.value.title.trim()) {
+    if (preview.value) { mode('edit');await nextTick() }
     title.value?.focus()
     notify('请填写文章标题。',true)
     return
@@ -341,36 +384,56 @@ onBeforeUnmount(() => {
   </header>
   <div v-if="loading" class="no-items"><LoaderCircle class="spin"/>加载中…</div>
   <div v-else-if="loadError" class="no-items"><p>{{ loadError }}</p><button class="button ghost" @click="load">重新加载</button></div>
-  <fieldset v-else class="desk-body editor-grid" :class="{'writer-focus':focused,'split-write':split}" :disabled="saving">
+  <fieldset v-else class="desk-body editor-grid" :class="{'writer-focus':focused,'split-write':split,'preview-write':preview}" :disabled="saving">
     <div class="panel editor">
-      <input class="title-input" ref="title" v-model="post.title" placeholder="文章标题" maxlength="150" aria-label="文章标题">
+      <input v-show="!preview" class="title-input" ref="title" v-model="post.title" placeholder="文章标题" maxlength="150" aria-label="文章标题">
       <div class="tool-row">
-        <div class="tools" role="group" aria-label="Markdown 工具">
-          <button class="icon-btn" v-for="button in buttons" :key="button.label" :title="button.label" :disabled="preview||busy" @click="format(button)">
+        <div v-if="preview" class="preview-tools" role="group" aria-label="预览宽度">
+          <button :aria-pressed="!phone" @click="phone=false" title="当前可用宽度，最宽 800 像素"><Monitor/>自适应</button>
+          <button :aria-pressed="phone" @click="phone=true" title="最宽 390 像素"><Smartphone/>手机</button>
+        </div>
+        <div v-else class="tools" role="group" aria-label="Markdown 工具">
+          <button class="icon-btn" v-for="button in buttons" :key="button.label" :title="button.label" :disabled="busy" @click="format(button)">
             <component :is="button.icon"/>
           </button>
           <input hidden ref="picker" type="file" accept="image/jpeg,image/webp,image/png" aria-label="插入正文图片" @change="inline(picker?.files?.[0])">
-          <button class="icon-btn" title="上传图片" :disabled="preview||busy" @click="picker?.click()"><ImagePlus/></button>
-          <button class="icon-btn" title="从图片库插入" :disabled="preview||busy" @click="choose=true"><Images/></button>
+          <button class="icon-btn" title="上传图片" :disabled="busy" @click="picker?.click()"><ImagePlus/></button>
+          <button class="icon-btn" title="从图片库插入" :disabled="busy" @click="choose=true"><Images/></button>
           <button class="icon-btn" :title="focused?'退出专注写作':'专注写作'" @click="focused=!focused"><Minimize2 v-if="focused"/><Maximize2 v-else/></button>
+          <button class="icon-btn find-btn" title="查找与替换" aria-label="查找与替换" :disabled="busy" :aria-expanded="searching" @click="searching?finder?.close():findText()"><Search/></button>
         </div>
         <div class="segmented">
-          <button :aria-pressed="!preview&&!split" @click="mode('edit')">编辑</button>
-          <button class="split-button" :aria-pressed="split" @click="mode('split')">分栏</button>
-          <button :aria-pressed="preview" :disabled="busy" @click="mode('preview')">{{ rendering&&preview?'加载中':'预览' }}</button>
+          <button :aria-pressed="!preview&&!split" @click="chooseMode('edit')">编辑</button>
+          <button class="split-button" :aria-pressed="split" @click="chooseMode('split')">分栏</button>
+          <button :aria-pressed="preview" :disabled="busy" @click="chooseMode('preview')">{{ rendering&&preview?'加载中':'预览' }}</button>
         </div>
       </div>
+      <TextFinder v-if="searching && text && matchLayer" ref="finder" v-model="post.body" :editor="text" :layer="matchLayer" @close="searching=false"/>
       <div class="writing-surface">
-      <textarea ref="text" @scroll="syncPosition" v-show="!preview" class="draft-body" v-model="post.body" maxlength="150000" aria-label="文章正文" :readonly="!!uploading"
+      <div v-show="!preview" class="edit-buffer">
+      <div ref="matchLayer" class="match-layer" aria-hidden="true" v-show="searching"></div>
+      <textarea ref="text" @scroll="syncPosition" class="draft-body" v-model="post.body" maxlength="150000" aria-label="文章正文" :readonly="!!uploading"
         placeholder="开始写作，支持 Markdown、粘贴或拖入图片…" @paste="paste" @drop.prevent="inline($event.dataTransfer?.files[0])"></textarea>
+      </div>
       <div v-if="preview||split" ref="renderedBody" class="preview-copy" :aria-busy="rendering" tabindex="0" role="region" aria-label="正文预览">
-        <div v-if="html" class="prose" v-html="html"></div>
-        <p v-else class="muted">{{ rendering?'正在渲染…':'还没有正文' }}</p>
+        <div :class="{'reader-sample':preview,'mobile-sample':preview&&phone}">
+          <template v-if="preview">
+            <h2>{{ post.title||'未命名文章' }}</h2>
+            <div class="sample-byline">
+              <span><CalendarDays/>{{ publishAt&&Number.isFinite(publishAt)?dateText(publishAt).slice(0,10).replaceAll('-','.'):'未指定日期' }}</span>
+              <span><Folder/>{{ post.category||'未分类' }}</span>
+              <span><Clock3/>约 {{ Math.max(1,Math.ceil(Array.from(post.body).length/450)) }} 分钟阅读</span>
+            </div>
+            <img v-if="post.cover" class="article-cover" :alt="frame?.alt||''" :src="post.cover" :style="{objectPosition:frame?.position}">
+          </template>
+          <div v-if="html" class="prose" v-html="html"></div>
+          <p v-else class="muted">{{ rendering?'正在渲染…':'还没有正文' }}</p>
+        </div>
       </div>
       </div>
       <div class="editor-foot between">
         <span>{{ count.toLocaleString('zh-CN') }} 字</span>
-        <button v-if="split&&!focused" class="subtle" @click="toSettings">发布选项</button>
+        <button v-if="(split||preview)&&!focused" class="subtle" @click="toSettings">发布选项</button>
         <button class="subtle" :disabled="busy" @click="historyOpen=true"><History/> 暂存与历史</button>
         <button class="error" v-if="failed" @click="autosave.sync">{{ hint }} · 重试</button>
         <span v-else>{{ uploading?'正在上传图片…':saving?'保存中…':modified?(hint||'尚未保存'):post.updated_at?'已保存于 '+ dateText(post.updated_at):'Markdown' }}</span>

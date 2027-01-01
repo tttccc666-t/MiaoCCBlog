@@ -104,10 +104,12 @@ final class Posts
         $where = $states[$filters['state'] ?? 'all'] ?? $states['all'];
         $params = [];
         if ($search !== '') {
-            $where .= ' AND (instr(lower(title),lower(?)) OR instr(lower(category),lower(?)))';
-            $params = [$search, $search];
+            $where .= ' AND (instr(lower(title),lower(?1)) OR instr(lower(category),lower(?1))
+                OR instr(lower(slug),lower(?1)) OR EXISTS(SELECT 1 FROM post_tags t
+                    WHERE t.post_id=p.id AND instr(lower(t.tag),lower(?1))))';
+            $params = [$search];
         }
-        $total = $this->db->value("SELECT count(*) FROM posts WHERE $where", $params);
+        $total = $this->db->value("SELECT count(*) FROM posts p WHERE $where", $params);
         $offset = ($page-1) * 15;
         $items = $this->db->rows("SELECT id,slug,title,category,cover,updated_at,deleted_at,status,pinned,
             published_at,revision,(SELECT COUNT(*) FROM likes WHERE post_id=p.id) AS likes,
@@ -196,6 +198,46 @@ final class Posts
                 $this->db->run('INSERT OR IGNORE INTO post_tags(post_id,tag) VALUES(?,?)', [$id, $tag]);
             }
             return $this->edit($id);
+        });
+    }
+
+    /** A selection is from a single management page. A stale item rolls back the entire set. */
+    public function batch(array $data): array
+    {
+        $items = $data['items'] ?? [];
+        $action = $data['action'] ?? '';
+        if (!is_array($items) || !array_is_list($items) || !$items || count($items)>15) {
+            throw new Problem('请选择本页的 1 至 15 篇文章。');
+        }
+        if (!in_array($action, ['trash','restore','draft','category','comments-on','comments-off'], true)) {
+            throw new Problem('无法执行此批量操作。');
+        }
+        $category = $action==='category' ? Input::text($data['category'] ?? '',32,'分类',true) : null;
+        $selection = [];
+        foreach ($items as $item) {
+            $id = $item['id'] ?? null;
+            $revision = $item['revision'] ?? null;
+            if (!is_int($id) || $id<1 || !is_int($revision) || $revision<1 || isset($selection[$id])) {
+                throw new Problem('选择无效，请刷新文章列表后重试。');
+            }
+            $selection[$id] = $revision;
+        }
+        return $this->db->write(function () use ($selection, $action, $category) {
+            $writing = new Writing($this->db);
+            foreach ($selection as $id=>$revision) {
+                if (in_array($action, ['trash','restore','draft'], true)) {
+                    $this->transition(compact('id','revision','action'));
+                    continue;
+                }
+                $old = $this->edit($id);
+                if ($old['revision'] !== $revision) {
+                    throw new Problem('选中的文章已被更新，本次操作已取消。请刷新列表。',409);
+                }
+                $writing->remember($old);
+                $this->db->run('UPDATE posts SET category=?,comments_enabled=?,updated_at=?,revision=revision+1 WHERE id=?',
+                    [$category ?? $old['category'], (int)($category!==null ? $old['comments_enabled'] : $action==='comments-on'), time(), $id]);
+            }
+            return ['count'=>count($selection)];
         });
     }
 

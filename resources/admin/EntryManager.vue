@@ -14,8 +14,11 @@ interface Content {
 }
 interface Row extends Content { id:number; revision:number; updated_at:number; deleted_at:number|null; excerpt:string }
 interface Result {items:Row[];page:number;pages:number;total:number}
-const props = defineProps<{kind:Kind}>()
+const props = defineProps<{kind:Kind;target?:string}>()
+const emit=defineEmits<{created:[id:number]}>()
 const pages = props.kind==='page'
+const base=pages?'pages':'moments'
+function openItem(target:number|string) {location.hash=base+'/'+target}
 const label = pages?'独立页面':'说说'
 const title = pages?'独立页面':'说说管理'
 const content = ref<Content>()
@@ -61,14 +64,18 @@ function create(name='',slug='') {
 }
 async function edit(id:number) {
   busy.value=true
-  try {update(await api<Content>('entry?id='+id))}
-  catch(e){report(e)}
+  try {
+    const item=await api<Content>('entry?id='+id)
+    if (item.kind!==props.kind) throw new Error('找不到这条内容。')
+    update(item)
+  } catch(e){report(e);failed.value=true}
   finally{busy.value=false}
 }
 function back() {
   if (disabled.value || (modified.value && !confirm('尚有未保存的更改，确定离开吗？'))) return
   content.value=undefined
-  load(list.value?.page)
+  if (props.target) location.hash=base
+  else load(list.value?.page)
   window.scrollTo(0,0)
 }
 async function save(publish:boolean) {
@@ -77,7 +84,9 @@ async function save(publish:boolean) {
   busy.value=true
   try {
     const item=await api<Content>('entry-save',{...content.value,publish})
+    const isNew=!content.value.id
     update(item)
+    if (isNew && item.id) emit('created',item.id)
     notify(publish?'已发布'+label:'已保存为草稿')
   }catch(e){report(e)}
   finally{busy.value=false}
@@ -114,7 +123,13 @@ function insert(item:Picture) {
   content.value.body=text.value.value
 }
 function working(value:boolean) {uploads.value+=value?1:-1}
-onMounted(()=>load())
+onMounted(()=>{
+  if (props.target==='new') create()
+  else if (pages && props.target==='friends') create('友链','friends')
+  else if (pages && props.target==='projects') create('项目','projects')
+  else if (props.target && /^\d+$/.test(props.target)) edit(Number(props.target))
+  else load()
+})
 </script>
 <template>
   <template v-if="content">
@@ -185,7 +200,7 @@ onMounted(()=>load())
   </template>
   <template v-else>
     <header class="desk-top"><h1>{{ title }}</h1>
-      <button class="button" :disabled="busy" @click="create()"><Plus/>{{ pages?'新建页面':'写说说' }}</button>
+      <button class="button" :disabled="busy" @click="openItem('new')"><Plus/>{{ pages?'新建页面':'写说说' }}</button>
     </header>
     <div class="desk-body">
       <section class="panel">
@@ -195,8 +210,8 @@ onMounted(()=>load())
             <button :aria-pressed="trash" :disabled="busy" @click="switchList(true)">回收站</button>
           </div>
           <div class="row-actions" v-if="pages && !trash">
-            <button @click="create('友链','friends')"><Link2/>新建友链页</button>
-            <button @click="create('项目','projects')"><PanelsTopLeft/>新建项目页</button>
+            <button @click="openItem('friends')"><Link2/>新建友链页</button>
+            <button @click="openItem('projects')"><PanelsTopLeft/>新建项目页</button>
           </div>
         </div>
         <div class="no-items" v-if="failed"><button class="button ghost" @click="load()">重新加载</button></div>
@@ -209,7 +224,7 @@ onMounted(()=>load())
             <div class="post-info">
               <div class="item-heading">
                 <span class="status" :class="{published:!trash&&row.published_at}">{{ trash?'已移除':row.published_at?'已发布':'草稿' }}</span>
-                <button class="entry-title" :disabled="busy||trash" @click="edit(row.id)">{{ row.title||row.excerpt||(row.published_at?'图片说说':'未命名草稿') }}</button>
+                <button class="entry-title" :disabled="busy||trash" @click="openItem(row.id)">{{ row.title||row.excerpt||(row.published_at?'图片说说':'未命名草稿') }}</button>
               </div>
               <div class="row-meta"><span>更新于 {{ dateText(row.updated_at) }}</span><span v-if="pages">{{ path(row) }} · 顺序 {{ row.position }}</span></div>
             </div>
@@ -220,7 +235,7 @@ onMounted(()=>load())
               </template>
               <template v-else>
                 <a v-if="row.published_at" target="_blank" rel="noreferrer" :href="path(row)">查看<ExternalLink/></a>
-                <button :disabled="busy" @click="edit(row.id)">编辑</button>
+                <button :disabled="busy" @click="openItem(row.id)">编辑</button>
                 <button :disabled="busy" @click="transition(row,'trash')" class="error">移到回收站</button>
               </template>
             </div>

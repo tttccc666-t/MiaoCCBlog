@@ -150,20 +150,49 @@ function metadata(array $post, bool $category = false): void
     <?php
 }
 
+/** 64 measured amplitudes per cue. These are visual accents, never audio requests. */
+function waveCover(int $id): void
+{
+    static $levels;
+    $levels ??= json_decode(file_get_contents(__DIR__.'/waves.json'),true,8,JSON_THROW_ON_ERROR);
+    $cue = ['confirm','tap','drop','sweep','shimmer','snap'][$id%6];
+    $bars = '';
+    foreach ($levels[$cue] as $i=>$height) {
+        $length = max(1, (int)round($height * .88));
+        $bars .= 'M'.(4+8*$i).' '.(156-$length).'v'.(2*$length);
+    }
+    $name = 'spectrum-'.$id;
+    ?>
+    <div class="wave-plot" aria-hidden="true">
+        <svg viewBox="0 0 512 288" fill="none">
+            <defs>
+                <linearGradient id="<?= $name ?>" x1="0" x2="1" y1="0" y2="0">
+                    <stop stop-color="#00cec2"/><stop offset=".33" stop-color="#2ea5ff"/>
+                    <stop offset=".61" stop-color="#956eff"/><stop offset="1" stop-color="#ff6ecc"/>
+                </linearGradient>
+            </defs>
+            <path stroke="url(#<?= $name ?>)" stroke-width="5" stroke-linecap="round" d="<?= $bars ?>"/>
+            <path fill="currentColor" d="M396 37Q396 46 405 46Q396 46 396 55Q396 46 387 46Q396 46 396 37ZM164 232Q164 242 174 242Q164 242 164 252Q164 242 154 242Q164 242 164 232Z"/>
+            <path opacity=".72" d="M22 91h18m-9-9v18M464 238h20m-10-10v20M225 53h10m-5-5v10" stroke="currentColor"/>
+        </svg>
+    </div>
+    <?php
+}
+
 function cards(array $items, bool $home, array $frames): void
 {
     $heading = $home ? 'h3' : 'h2';
     echo '<div class="post-grid">';
     foreach ($items as $post) {
-        $color = abs(crc32($post['category'])) % 4;
+        $color = $post['cover'] ? abs(crc32($post['category']))%4 : ($post['id']+2)%3;
         ?>
         <article class="preview">
             <a href="<?= h(Posts::path($post['slug'])) ?>">
-                <div class="cover <?= $post['cover'] ? '' : 'default-cover' ?>">
+                <div class="cover <?= $post['cover'] ? '' : 'default-cover variant-'.$color ?>">
                     <?php if ($post['cover']): ?>
                         <img loading="lazy" alt="" src="<?= h($post['cover']) ?>" style="object-position:<?= h($frames[$post['cover']]['position'] ?? 'center') ?>">
                     <?php else: ?>
-                        <span class="cover-letters" aria-hidden="true"><?= h(mb_substr($post['title'], 0, 12)) ?></span>
+                        <?php waveCover($post['id']) ?>
                     <?php endif ?>
                     <span class="category cat-<?= $color ?>"><?= $post['pinned'] ? glyph('pin') : '<i></i>' ?><?= h($post['category']) ?></span>
                 </div>

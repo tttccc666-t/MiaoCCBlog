@@ -33,9 +33,10 @@ async function submit() {
       action.value = 'enable'
       return
     }
-    const response = await api<Pick<AdminState,'security'|'csrf'> & {codes:string[]}>('security',input)
+    const response = await api<Pick<AdminState,'security'|'csrf'|'bookmark'> & {codes:string[]}>('security',input)
     state.csrf = response.csrf
     state.security = response.security
+    state.bookmark = response.bookmark
     codes.value = response.codes
     start()
     notify({enable:'两步验证已开启',disable:'两步验证已关闭',revoke:'其他设备已退出',codes:'旧备用码已失效'}[step])

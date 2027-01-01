@@ -1,4 +1,5 @@
 import { onBeforeUnmount, reactive, ref } from 'vue'
+import { play } from '../feedback'
 import { request, RequestError, errorMessage } from '../http'
 
 export interface Settings {
@@ -26,6 +27,7 @@ export interface AdminState {
   authenticated: boolean
   mustChange: boolean
   username: string
+  bookmark: number | null
   siteName: string
   logo: string
   config: Settings
@@ -64,6 +66,7 @@ let timer: number
 export function notify(text: string, error = false) {
   clearTimeout(timer)
   Object.assign(notice, { text, error })
+  if (!error) void play('confirm')
   timer = window.setTimeout(() => { notice.text = '' }, error ? 8500 : 3000)
 }
 export function report(error: unknown) {
@@ -89,6 +92,7 @@ export async function refresh() {
   expired.value = false
   return true
 }
+export const pendingUpload=ref<FileList>()
 export async function upload(file: File) {
   if (file.size > 8388608) throw new Error('图片最大支持 8 MB。')
   const data = new FormData()
@@ -96,19 +100,37 @@ export async function upload(file: File) {
   return (await api<{url:string}>('upload', data)).url
 }
 
-// Only the active panel registers a guard. Editors never write private text to localStorage.
-let modified: (() => boolean) | undefined
+// Keep the gesture hint separate from the server-verified HttpOnly cookie.
+export function syncBookmark(until: number | null) {
+  try {
+    if (until) localStorage.setItem('miaocc-entry-until', String(until))
+    else localStorage.removeItem('miaocc-entry-until')
+  } catch { /* /me still works when localStorage is disabled. */ }
+}
+export const updatingBookmark=ref(false)
+export async function rememberEntry(enabled:boolean) {
+  if (updatingBookmark.value) return
+  updatingBookmark.value=true
+  try {
+    const response=await api<{bookmark:number}>('bookmark',{enabled})
+    state.bookmark=response.bookmark
+    notify(enabled?'已记住入口，长按站点头像即可打开':'此浏览器已移除快捷入口')
+  } catch(e) {report(e)}
+  finally {updatingBookmark.value=false}
+}
+
+// Each open form protects its own unsaved input.
+const guards=new Set<() => boolean>()
+const modified=()=>Array.from(guards).some(check=>check())
 export function useChanges(isModified: () => boolean) {
-  modified = isModified
-  onBeforeUnmount(() => {
-    if (modified === isModified) modified = undefined
-  })
+  guards.add(isModified)
+  onBeforeUnmount(() => { guards.delete(isModified) })
 }
 export function canLeave() {
-  return !modified?.() || confirm('尚有未保存的更改，确定离开吗？')
+  return !modified() || confirm('尚有未保存的更改，确定离开吗？')
 }
 window.addEventListener('beforeunload', event => {
-  if (modified?.()) {
+  if (modified()) {
     event.preventDefault()
     event.returnValue = true
   }

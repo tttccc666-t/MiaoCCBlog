@@ -2,6 +2,9 @@
 import { defineAsyncComponent, onMounted, onBeforeUnmount, ref, computed } from 'vue'
 import { Check, Heart, Link2, Bookmark, QrCode, X, Printer, ArrowUp, TextCursor, Minus, Plus, Maximize, Minimize } from '@lucide/vue'
 import { errorMessage, request } from '../http'
+import { play } from '../feedback'
+import Clippings from './Clippings.vue'
+import ReadingIndex from './ReadingIndex.vue'
 import { books, updateBook, removeBook, tracking } from '../shelf'
 const Qrcode = defineAsyncComponent(() => import('qrcode.vue'))
 const props = defineProps<{post: number; slug: string; category: string}>()
@@ -26,7 +29,7 @@ const spacing = ref(0)
 const focus = ref(false)
 const lines = ['默认','紧凑','舒展']
 const lineHeights = ['', '1.65', '2.25']
-const scrollToY = (top: number) => window.scrollTo({top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
+const scrollToY = (top: number) => window.scrollTo({top, behavior: document.documentElement.dataset.motion==='reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
 const book = () => ({id:props.post,slug:props.slug,category:props.category,title,progress:Math.round(progress.value*100),time:Date.now()})
 let timer: ReturnType<typeof setTimeout>
 let moved = false
@@ -37,6 +40,7 @@ async function like(toggle = true) {
   error.value = ''
   try {
     likes.value = toggle ? await request<Likes>('/api/likes', {post:props.post}) : await request<Likes>('/api/likes?post=' + props.post)
+    if (toggle) void play(likes.value.liked?'shimmer':'snap')
   } catch (e) { error.value = errorMessage(e) }
   finally { busy.value = false }
 }
@@ -44,6 +48,7 @@ async function share() {
   try {
     await navigator.clipboard.writeText(link)
     copied.value = true
+    void play('drop')
     setTimeout(() => copied.value = false, 2400)
   } catch { window.prompt('复制此文章链接', link) }
 }
@@ -53,6 +58,7 @@ function bookmark() {
     if (saved.value) removeBook('saved',props.post)
     else updateBook('saved',book())
     saved.value = !saved.value
+    void play(saved.value?'shimmer':'snap')
   } catch { saveError.value = '无法访问本地存储，收藏未更新。' }
 }
 function updatePrefs(delta?: number, space = spacing.value) {
@@ -65,6 +71,7 @@ function updatePrefs(delta?: number, space = spacing.value) {
   read()
 }
 function toggleFocus() {
+  void play('sweep')
   focus.value = !focus.value
   document.body.classList.toggle('reading-focus',focus.value)
   if (settings.value) settings.value.open = false
@@ -153,8 +160,10 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
+  <ReadingIndex :progress="progress"/>
   <Teleport to="#reading-controls">
     <button :aria-pressed="saved" @click="bookmark"><Bookmark :fill="saved ? 'currentColor':'none'"/>{{ saved ? '已收藏':'收藏' }}</button>
+    <Clippings :post="post" :slug="slug" :title="title"/>
     <details ref="settings" class="read-settings">
       <summary><TextCursor/>排版</summary>
       <div>
@@ -183,7 +192,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div class="progress-line" aria-hidden="true" :style="{transform:'scaleX('+progress+')'}"/>
     <button v-if="focus" class="end-focus" @click="toggleFocus"><Minimize/>退出专注</button>
-    <button v-if="progress > .15 && range()>600" class="return-top" aria-label="回到顶部" @click="scrollToY(0)"><ArrowUp/></button>
+    <button v-if="progress > .15 && range()>600" class="return-top" :style="{'--read':(progress*100)+'%'}" aria-label="回到顶部" @click="scrollToY(0)"><ArrowUp/></button>
     <dialog class="site-dialog qr" aria-label="分享文章" ref="qr" @click.self="qr?.close()">
       <div>
         <button aria-label="关闭二维码" @click="qr?.close()"><X/></button>

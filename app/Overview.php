@@ -28,18 +28,31 @@ final class Overview
         return ['ok'=>true];
     }
 
-    public function data(): array
+    /** Return real calendar days, including days without events, in the site's time zone. */
+    public function data(int $range = 14): array
     {
+        if (!in_array($range, [7,14,30,90], true)) {
+            throw new Problem('请选择 7、14、30 或 90 天。');
+        }
         $now = time();
         $days = [];
-        for ($i=13; $i>=0; $i--) {
+        for ($i=$range-1; $i>=0; $i--) {
             $days[date('Y-m-d', $now - $i*86400)] = 0;
         }
         $first = array_key_first($days);
-        foreach ($this->db->rows('SELECT day,sum(views) AS views FROM daily_views WHERE day>=? GROUP BY day',[$first]) as $item) {
-            $days[$item['day']] = $item['views'];
+        $last = array_key_last($days);
+        $previousStart = date('Y-m-d', $now - ($range*2-1)*86400);
+        $detail = [];
+        foreach ($this->db->rows('SELECT day,section,sum(views) AS views FROM daily_views
+            WHERE day BETWEEN ? AND ? GROUP BY day,section', [$first,$last]) as $item) {
+            if (isset($days[$item['day']])) {
+                $days[$item['day']] += $item['views'];
+                $detail[$item['day']][$item['section']] = $item['views'];
+            }
         }
         return [
+            'range'=>$range, 'days'=>$days, 'detail'=>$detail,
+            'previous'=>(int)$this->db->value('SELECT sum(views) FROM daily_views WHERE day>=? AND day<?', [$previousStart, $first]),
             'published'=>$this->db->value('SELECT count(*) FROM published_posts'),
             'characters'=>(int)$this->db->value('SELECT sum(length(body)) FROM published_posts'),
             'likes'=>$this->db->value('SELECT count(*) FROM likes l JOIN published_posts p ON p.id=l.post_id'),
@@ -52,10 +65,9 @@ final class Overview
             'recent'=>$this->db->rows("SELECT id,title,updated_at,published_at,status FROM posts
                 WHERE deleted_at IS NULL ORDER BY updated_at DESC,id DESC LIMIT 5"),
             'copies'=>(new Writing($this->db))->copies(),
-            'days'=>$days,
             'popular'=>$this->db->rows("SELECT p.slug,p.title,sum(v.views) AS views FROM daily_views v
-                JOIN published_posts p ON p.id=v.target WHERE v.section='post' AND v.day>=?
-                GROUP BY v.target ORDER BY views DESC,p.id DESC LIMIT 5", [$first]),
+                JOIN published_posts p ON p.id=v.target WHERE v.section='post' AND v.day BETWEEN ? AND ?
+                GROUP BY v.target ORDER BY views DESC,p.id DESC LIMIT 5", [$first, $last]),
         ];
     }
 }

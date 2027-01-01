@@ -1,10 +1,32 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Download, KeyRound } from '@lucide/vue'
-import { state, api, notify, report, downloadText, type AdminState } from './state'
+import { ref, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { Copy, Download, KeyRound, Bookmark, QrCode, X } from '@lucide/vue'
+import { state, api, notify, report, downloadText, dateText, entry, rememberEntry, updatingBookmark, useChanges, type AdminState } from './state'
 import { errorMessage } from '../http'
 
 import Security from './Security.vue'
+
+const EntryQr = defineAsyncComponent(()=>import('qrcode.vue'))
+const mobileEntry = ref<HTMLDialogElement>()
+const revealing = ref(false)
+const original = location.origin + entry
+let hideTimer:ReturnType<typeof setTimeout>
+
+function hideEntry() {
+  clearTimeout(hideTimer)
+  revealing.value = false
+  mobileEntry.value?.close()
+  document.removeEventListener('visibilitychange',hideEntry)
+  window.removeEventListener('pagehide',hideEntry)
+}
+function showEntry() {
+  revealing.value = true
+  mobileEntry.value?.showModal()
+  hideTimer = setTimeout(hideEntry,60000)
+  document.addEventListener('visibilitychange',hideEntry)
+  window.addEventListener('pagehide',hideEntry)
+}
+onBeforeUnmount(hideEntry)
 
 const code = ref('')
 const props = defineProps<{initialPassword?: string}>()
@@ -15,6 +37,13 @@ const repeat = ref('')
 const error = ref('')
 const busy = ref(false)
 const exporting = ref(false)
+useChanges(()=>busy.value || !!password.value || !!repeat.value || username.value!==state.username)
+async function copyEntry(full=false) {
+  try {
+    await navigator.clipboard.writeText(full?original:location.origin+'/me')
+    notify(full?'已复制原入口，请勿公开分享':'已复制快捷地址，仅在记住入口的浏览器有效')
+  } catch { notify('无法访问剪贴板，请检查浏览器权限。',true) }
+}
 async function update() {
   if (busy.value) return
   if (password.value !== repeat.value) {
@@ -46,6 +75,35 @@ async function download() {
 <template>
   <header v-if="!state.mustChange" class="desk-top"><h1>账户安全</h1></header>
   <div class="account-stack stack">
+    <section v-if="!state.mustChange" class="panel stack">
+      <div class="between">
+        <h2><Bookmark/>快捷入口</h2>
+        <button type="button" class="switch" role="switch" aria-label="在此浏览器记住入口" :aria-checked="!!state.bookmark"
+          :disabled="updatingBookmark" @click="rememberEntry(!state.bookmark)"></button>
+      </div>
+      <p v-if="state.bookmark" class="muted">长按左上角的站点头像，按 <kbd>Alt</kbd> + <kbd>M</kbd>，或在地址栏输入 <strong>/me</strong>。此浏览器记到 {{ dateText(state.bookmark).slice(0,10) }}，登录过期仍需验证。</p>
+      <p v-else class="muted">在个人设备上记住入口 90 天，就可以从博客长按站点头像打开后台。登录过期仍需验证。</p>
+      <div class="actions entry-actions">
+        <button v-if="state.bookmark" class="button ghost" @click="copyEntry()"><Copy/>复制快捷地址</button>
+        <button class="subtle" type="button" aria-haspopup="dialog" @click="showEntry"><QrCode/> 手机扫码</button>
+        <button class="subtle" type="button" @click="copyEntry(true)">复制原入口</button>
+      </div>
+      <small class="muted">扫码会显示原入口，请在私密环境下操作。退出其他设备会一并撤销它们的快捷入口。</small>
+      <dialog ref="mobileEntry" aria-labelledby="entry-title" class="studio-modal entry-code"
+        @close="hideEntry" @click.self="hideEntry">
+        <div>
+          <div class="modal-heading between">
+            <h2 id="entry-title">在手机上打开后台</h2>
+            <button class="icon-btn" type="button" aria-label="关闭二维码" @click="hideEntry"><X/></button>
+          </div>
+          <p>用自己的手机相机扫码，按提示登录。勾选「在此浏览器记住入口」后可直接长按站点头像。</p>
+          <div class="entry-qr" v-if="revealing">
+            <EntryQr :value="original" :size="240" :margin="4" level="M" render-as="svg" role="img" aria-label="管理中心原入口二维码"/>
+          </div>
+          <p class="muted">二维码含原入口，请勿分享。窗口会在 60 秒后自动关闭，原地址仍然有效。</p>
+        </div>
+      </dialog>
+    </section>
     <form class="stack" :class="{panel:!state.mustChange}" @submit.prevent="update">
       <h2><KeyRound/>{{ state.mustChange ? '设置新密码' : '修改登录信息' }}</h2>
       <p class="muted" v-if="state.mustChange">首次登录，请先将临时密码换成自己的密码。</p>

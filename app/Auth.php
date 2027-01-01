@@ -80,13 +80,25 @@ final class Auth
         }
     }
 
-    private function renew(): array
+    public function bookmark(bool $enable): int
     {
+        $this->authorize();
+        return (new StudioBookmark($this->db, $this->site))->save($enable, $this->account['version']);
+    }
+
+    private function renew(?bool $remember = null): array
+    {
+        $remember ??= $_SESSION['remember_entry'] ?? null;
         session_regenerate_id(true);
         $_SESSION = [
             'version' => $this->account['version'], 'start' => time(), 'last' => time(),
             'csrf' => bin2hex(random_bytes(24)),
         ];
+        if ($this->account['must_change']) {
+            $_SESSION['remember_entry'] = $remember;
+        } elseif ($remember !== null) {
+            $this->bookmark($remember);
+        }
         return $this->state();
     }
 
@@ -108,7 +120,7 @@ final class Auth
             $factor->check($code);
         }
         $this->db->clearLimit('signin');
-        return $this->renew();
+        return $this->renew(is_bool($data['remember'] ?? null) ? $data['remember'] : null);
     }
 
     private function confirmPassword(mixed $password): void
@@ -133,6 +145,7 @@ final class Auth
             return $enrollment;
         }
         $code = Input::text($data['code'] ?? '',50,'验证码');
+        $remember = (new StudioBookmark($this->db, $this->site))->expiry();
         $codes = $this->db->write(function () use ($action,$factor,$code) {
             if (!$this->db->run('UPDATE admin SET version=version+1 WHERE id=1 AND version=?',
                 [$this->account['version']])->rowCount()) {
@@ -154,7 +167,10 @@ final class Auth
         });
         $this->account = $this->db->row('SELECT * FROM admin WHERE id=1');
         $this->db->clearLimit('security');
-        return $this->renew() + ['codes'=>$codes, 'security'=>$factor->status()];
+        return $this->renew($remember === null ? null : $remember > 0) + [
+            'codes'=>$codes, 'security'=>$factor->status(),
+            'bookmark'=>(new StudioBookmark($this->db, $this->site))->expiry(),
+        ];
     }
 
     public function change(array $data): array
@@ -173,6 +189,7 @@ final class Auth
         if (!$this->account['must_change'] && $factor->status()['enabledAt']) {
             $factor->check(Input::text($data['code'] ?? '',50,'验证码'));
         }
+        $remember = (new StudioBookmark($this->db, $this->site))->expiry();
         $changed = $this->db->run('UPDATE admin SET username=?, password=?, must_change=0, version=version+1
             WHERE id=1 AND version=?', [$username, $hash, $this->account['version']]);
         if (!$changed->rowCount()) {
@@ -180,7 +197,7 @@ final class Auth
         }
         $this->account = $this->db->row('SELECT * FROM admin WHERE id=1');
         $this->db->clearLimit('change');
-        return $this->renew();
+        return $this->renew($_SESSION['remember_entry'] ?? ($remember === null ? null : $remember > 0));
     }
 
     public function logout(): array

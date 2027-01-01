@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { play } from '../feedback'
 import { X, ChevronLeft, ChevronRight, ExternalLink, ZoomIn, ZoomOut } from '@lucide/vue'
 
 const props = defineProps<{ images: HTMLImageElement[] }>()
@@ -9,6 +10,7 @@ const visible = ref(false)
 const dialog = ref<HTMLDialogElement>()
 const image = computed(() => props.images[current.value])
 function move(direction: number) {
+  void play('tap')
   current.value = (current.value + direction + props.images.length) % props.images.length
   large.value = false
 }
@@ -18,6 +20,7 @@ onMounted(() => {
       current.value = index
       large.value = false
       visible.value = true
+      void play('sweep')
       dialog.value?.showModal()
     }
     element.setAttribute('role','button')
