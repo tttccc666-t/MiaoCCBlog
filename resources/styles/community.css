@@ -158,11 +158,16 @@ img[role=button] {cursor:zoom-in}
   .mobile-nav {max-height:85dvh}
 }
 @media print {
-  :root,:root[data-theme=night] {--ink:#111;--paper:white;--muted:#444;--copy:#222;--accent:#222;--line:#ccc;color-scheme:light}
+  @page {margin:15mm}
+  :root,:root[data-accent],:root[data-theme=night][data-accent] {
+    --ink:#111;--paper:white;--muted:#444;--copy:#222;--accent:#222;--line:#ccc;
+    --aqua:#777;--soft:#f4f4f4;--wash:#eee;color-scheme:light
+  }
   .sky,.back,.related,.adjacent,.outline,.post-end,.thread,.footer,.copy-code,.copy-anchor,#reading-controls,.return-top,.end-focus,.progress-line,.skip {display:none!important}
   .inner #main {max-width:none;width:100%;padding:0}
   .prose {font-size:11pt!important}
-  .prose pre code {white-space:pre-wrap;color:black!important;background:white!important}
+  .prose pre {background:white;border:1px solid var(--line)}
+  .prose pre code,.prose pre code.hljs {padding:10px;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;color:black;background:white}
   .prose pre code * {color:inherit!important}
   .prose pre,.prose .table-scroll,.prose img {break-inside:avoid;overflow:visible}
   .prose h2,.prose h3 {break-after:avoid}

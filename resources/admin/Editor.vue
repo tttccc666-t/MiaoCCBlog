@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, ImagePlus, Quote, List, ListOrdered, X, ExternalLink, LoaderCircle } from '@lucide/vue'
+import { History, Images, FileUp, Download, Maximize2, Minimize2, Bold, Italic, ChevronLeft, Heading2, Heading3, Link2, CodeXml, Code, ImagePlus, Quote, List, ListOrdered, ListChecks, X, ExternalLink, LoaderCircle } from '@lucide/vue'
 import { state, api, upload, notify, report, useChanges, dateText, articleUrl, downloadText, type Picture, type Post, type RestoredCopy } from './state'
 import { errorMessage } from '../http'
 import ImageField from './ImageField.vue'
@@ -56,10 +56,12 @@ const buttons = [
   { icon:Bold, label:'粗体', prefix:'**', suffix:'**' },
   { icon:Italic, label:'斜体', prefix:'*', suffix:'*' },
   { icon:Link2, label:'链接', prefix:'[', suffix:'](https://)' },
+  { icon:Code, label:'行内代码', prefix:fence[0], inlineCode:true },
   { icon:CodeXml, label:'代码块', prefix:fence+'\n', suffix:'\n'+fence, line:true },
   { icon:Quote, label:'引用', prefix:'> ', line:true },
   { icon:List, label:'无序列表', prefix:'- ', line:true },
   { icon:ListOrdered, label:'有序列表', prefix:'1. ', line:true },
+  { icon:ListChecks, label:'任务清单', prefix:'- [ ] ', tasks:true },
 ]
 const autosave = useAutosave(()=>({
   ...post.value,
@@ -170,7 +172,37 @@ function insert(prefix:string,suffix='',placeholder='',line=false) {
   el.focus()
   el.setSelectionRange(start+prefix.length,start+prefix.length+content.length)
 }
+function checklist(el:HTMLTextAreaElement, prefix:string) {
+  // Expand the selection to whole lines without including the start of the next line.
+  const {value,selectionStart:a,selectionEnd:b}=el
+  const start=value.slice(0,a).lastIndexOf('\n')+1
+  const newline=value.indexOf('\n',b>a && value[b-1]==='\n' ? b-1 : b)
+  const end=newline<0 ? value.length : newline
+  const lines=value.slice(start,end).split('\n')
+  const task=/^(\s*(?:[-*+]|\d+[.)])\s+)\[([ xX])\](?=\s|$)/
+  const filled=lines.filter(line=>line.trim())
+  const toggle=filled.length>0 && filled.every(line=>task.test(line))
+  const done=toggle && filled.every(line=>line.match(task)?.[2]!==' ')
+  const result=lines.map(line=>{
+    if (toggle) return line.replace(task,done?'$1[ ]':'$1[x]')
+    if (task.test(line) || (lines.length>1 && !line.trim())) return line
+    return line.replace(/^(\s*)(?:(?:[-*+]|\d+[.)])\s+)?/,'$1'+prefix)
+  }).join('\n')
+  el.setRangeText(result,start,end,a===b?'end':'select')
+  post.value.body=el.value
+  el.focus()
+}
 function format(button:typeof buttons[number]) {
+  const el=text.value
+  if (!el || busy.value || preview.value) return
+  if (button.tasks) return checklist(el,button.prefix)
+  if (button.inlineCode) {
+    const selected=el.value.slice(el.selectionStart,el.selectionEnd)
+    const ticks=selected.match(/`+/g) || []
+    const delimiter=button.prefix.repeat(ticks.reduce((max,run)=>Math.max(max,run.length),0)+1)
+    const pad=/^`|`$|^ .* $/.test(selected) ? ' ' : ''
+    return insert(delimiter+pad,pad+delimiter,button.label)
+  }
   insert(button.prefix,button.suffix,button.label,button.line)
 }
 function working(active:boolean) {

@@ -17,7 +17,26 @@
 .prose blockquote p:last-child {margin-bottom:0}
 .prose ul,.prose ol {padding-left:1.6em}
 .prose li {padding-left:.3em}
-.prose li>input[type=checkbox] {display:inline-block;width:1em;vertical-align:middle}
+.prose ul>.task-item {list-style:none}
+.prose .task-item input[type=checkbox] {
+  display:inline-grid;place-content:center;appearance:none;vertical-align:-.14em;
+  margin:0 .25em 0 0;padding:0;width:1em;height:1em;border:1.5px solid var(--muted);
+  border-radius:.22em;opacity:1;background:var(--paper);font:inherit
+}
+.prose ul>.task-item>input[type=checkbox],.prose ul>.task-item>p:first-child>input[type=checkbox] {margin-left:-1.55em}
+.prose .task-item input[type=checkbox]:checked {background:var(--accent);border-color:var(--accent)}
+.prose .task-item input[type=checkbox]:checked::before {
+  content:"";width:.27em;height:.5em;transform:translateY(-.07em) rotate(45deg);
+  border:solid var(--paper);border-width:0 .13em .13em 0
+}
+@media print {
+  .prose .task-item input[type=checkbox]:checked {background:transparent}
+  .prose .task-item input[type=checkbox]:checked::before {border-color:currentColor}
+}
+@media (forced-colors:active) {
+  .prose .task-item input[type=checkbox] {appearance:auto}
+  .prose .task-item input[type=checkbox]:checked::before {content:none}
+}
 .prose hr {border:none;border-top:1px solid var(--line);margin:2em 0}
 .prose code {font: .89em/1.75 var(--mono);color:var(--accent);background:var(--soft);padding:.15em .3em;border-radius:4px}
 .prose pre {position:relative;max-width:100%;font-size:16px;border-radius:12px;overflow:hidden;background:#111d33;color:#e5f3fc}

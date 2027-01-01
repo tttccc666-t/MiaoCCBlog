@@ -69,6 +69,13 @@ try {
     check(str_contains($rendered, '<strong>bold</strong>') && !str_contains($rendered, '<script>') &&
         !str_contains($rendered, 'href="javascript:'), 'Safe Markdown output');
 
+    $tasks = "- [ ] 选择封面\n- [x] 预览正文\n\n- 文本";
+    $checklist = Markdown::html($tasks);
+    check(substr_count($checklist, 'class="task-item"') === 2 && substr_count($checklist, 'aria-label="任务完成状态"') === 2,
+        'Label only task items, including loose lists');
+    check($checklist === Markdown::article($tasks)['html'] && substr_count($checklist, 'disabled=') === 2 &&
+        substr_count($checklist, 'checked=') === 1, 'Preview matches article with read-only checklist states');
+
     $content = Markdown::article("## 初音\n\n### 初音\n\n## **Hello** [link](https://example.org)\n\ntext[^1]\n\n[^1]: 注释");
     $outline = $content['outline'];
     check(count($outline) === 3 && $outline[0]['id'] !== $outline[1]['id'], 'Unique section anchors');

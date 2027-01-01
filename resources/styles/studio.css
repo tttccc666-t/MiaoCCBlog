@@ -23,11 +23,11 @@
 .field small,.studio .muted {line-height:1.6;color:var(--muted);font-size:14px}
 .studio :is(input,select,textarea) {padding:9px 12px;border:1px solid #bccddc;border-radius:7px;min-width:0;transition:box-shadow .15s,border-color .15s}
 .studio :is(input,textarea,select):focus {border-color:var(--accent)}
-.studio input[type=checkbox] {appearance:none;padding:0;width:46px;height:25px;background:#c5d3df;border-radius:22px;border:0;position:relative;cursor:pointer}
-.studio input[type=checkbox]:focus-visible {outline:2px solid var(--ink)}
-.studio input[type=checkbox]:checked {background:#00aaa4}
-.studio input[type=checkbox]::after {position:absolute;content:"";left:3px;top:3px;width:19px;height:19px;background:white;border-radius:50%;transition:transform .15s}
-.studio input[type=checkbox]:checked::after {transform:translateX(21px)}
+.studio .toggle input[type=checkbox] {appearance:none;padding:0;width:46px;height:25px;background:#c5d3df;border-radius:22px;border:0;position:relative;cursor:pointer}
+.studio .toggle input[type=checkbox]:focus-visible {outline:2px solid var(--ink)}
+.studio .toggle input[type=checkbox]:checked {background:#00aaa4}
+.studio .toggle input[type=checkbox]::after {position:absolute;content:"";left:3px;top:3px;width:19px;height:19px;background:white;border-radius:50%;transition:transform .15s}
+.studio .toggle input[type=checkbox]:checked::after {transform:translateX(21px)}
 .toggle {display:flex;gap:12px;align-items:center;justify-content:space-between;padding-top:16px;border-top:1px solid var(--line);font-weight:600;cursor:pointer}
 .gate {display:grid;place-items:center;min-height:100svh;padding:24px 16px;background:linear-gradient(#88cada23 1px,transparent 1px),linear-gradient(90deg,#88cada23 1px,transparent 1px),linear-gradient(145deg,#c3f8f6,#f6fdff 40%,#e0e5ff);background-size:36px 36px,36px 36px,auto}
 .gate-card {width:min(100%,420px);padding:clamp(24px,4vw,38px);box-shadow:0 20px 100px #19699b1c;border-top:4px solid var(--aqua);text-align:center}

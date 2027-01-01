@@ -4,11 +4,13 @@ declare(strict_types=1);
 namespace Miao;
 
 use League\CommonMark\Environment\Environment;
+use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 use League\CommonMark\Extension\Footnote\FootnoteExtension;
+use League\CommonMark\Extension\TaskList\TaskListItemMarker;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use League\CommonMark\MarkdownConverter;
 use League\CommonMark\Node\StringContainerInterface;
@@ -34,6 +36,14 @@ final class Markdown
             $env->addExtension(new ExternalLinkExtension());
             $env->addExtension(new HeadingPermalinkExtension());
             $env->addExtension(new FootnoteExtension());
+            $env->addEventListener(DocumentParsedEvent::class, static function (DocumentParsedEvent $event): void {
+                foreach ($event->getDocument()->iterator() as $node) {
+                    if ($node instanceof TaskListItemMarker) {
+                        $node->data->set('attributes/aria-label', '任务完成状态');
+                        $node->parent()?->parent()?->data->set('attributes/class', 'task-item');
+                    }
+                }
+            });
             $converter = new MarkdownConverter($env);
         }
         return $converter;
