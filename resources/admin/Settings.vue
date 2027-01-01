@@ -14,8 +14,9 @@ async function save() {
   if (busy.value || uploads.value) return
   busy.value = true
   try {
-    const next = await api<Settings>('settings',{...config.value, noticeUntil:localDate(until.value)})
+    const next = await api<Settings>('settings',{...config.value, noticeUntil:localDate(until.value),original:JSON.parse(snapshot.value)})
     config.value = {...next}
+    until.value = next.noticeUntil ? dateText(next.noticeUntil).replace(' ','T') : ''
     snapshot.value = JSON.stringify(next)
     state.config = next
     state.siteName = next.name

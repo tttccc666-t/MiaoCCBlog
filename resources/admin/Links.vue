@@ -8,6 +8,7 @@ const selected = ref<ProfileLink>()
 let sequence = 0
 const row = (item:ProfileLink) => ({...item, id:++sequence})
 const links = ref(state.links.map(row))
+const original = ref(JSON.stringify(state.links))
 const snapshot = ref(JSON.stringify(links.value))
 const busy = ref(false)
 const list = ref<HTMLElement>()
@@ -38,7 +39,10 @@ async function save() {
   if (busy.value) return
   busy.value = true
   try {
-    state.links = await api<ProfileLink[]>('links',{links:links.value.map(({name,url,icon})=>({name,url,icon}))})
+    state.links = await api<ProfileLink[]>('links',{
+      links:links.value.map(({name,url,icon})=>({name,url,icon})),original:JSON.parse(original.value),
+    })
+    original.value = JSON.stringify(state.links)
     links.value = state.links.map(row)
     snapshot.value = JSON.stringify(links.value)
     notify('个人链接已保存')

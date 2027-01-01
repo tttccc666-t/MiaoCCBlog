@@ -55,6 +55,37 @@ final class Site
         $this->updated = $site['updated_at'];
     }
 
+    /** Keep changes to different settings, but never silently replace another editor's work. */
+    public function update(string $section, array $data): array
+    {
+        return $this->db->write(function () use ($section,$data) {
+            $latest = new self($this->db);
+            $original = $data['original'] ?? null;
+            if ($section === 'links') {
+                if (is_array($original) && $original !== $latest->links) {
+                    throw new Problem('另一窗口已更新链接列表。请先复制本次改动，再刷新页面核对。',409);
+                }
+                return $latest->saveLinks($data['links'] ?? null);
+            }
+            if ($section !== 'settings') {
+                throw new Problem('未知设置。');
+            }
+            if (is_array($original)) {
+                foreach ($latest->config as $key=>$current) {
+                    if (!array_key_exists($key,$original) || !array_key_exists($key,$data)) {
+                        $data[$key] = $current;
+                    } elseif ($original[$key] !== $current) {
+                        if ($data[$key] !== $original[$key] && $data[$key] !== $current) {
+                            throw new Problem('另一窗口修改了同一项设置。请先复制本次改动，再刷新页面核对。',409);
+                        }
+                        $data[$key] = $current;
+                    }
+                }
+            }
+            return $latest->saveSettings($data);
+        });
+    }
+
     public function saveSettings(array $data): array
     {
         $data += $this->config;

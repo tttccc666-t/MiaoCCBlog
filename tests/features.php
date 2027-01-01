@@ -49,6 +49,14 @@ try {
     $site->saveSettings(['notice'=>'公告','noticeLink'=>'https://example.org/','accent'=>'violet']);
     $site = new Site($db);
     check($site->config['accent']==='violet' && $site->config['name']==='原站','Additive site settings');
+    $original = $site->config;
+    $site->update('settings',[...$original,'original'=>$original,'tagline'=>'甲']);
+    $merged=$site->update('settings',[...$original,'original'=>$original,'notice'=>'乙']);
+    check($merged['tagline']==='甲' && $merged['notice']==='乙','Independent setting updates merge');
+    rejects(fn()=>$site->update('settings',[...$original,'original'=>$original,'tagline'=>'丙']),409);
+    $site->update('links',['links'=>array_reverse($site->links),'original'=>$site->links]);
+    rejects(fn()=>$site->update('links',['links'=>[],'original'=>$site->links]),409);
+    check((new Site($db))->links===array_reverse($site->links),'Link ordering cannot be replaced by a stale tab');
     $library = new Library($db);
     $file = '/media/' . bin2hex(random_bytes(16)) . '.webp';
     imagewebp(imagecreatetruecolor(12,10),$dir.$file);
