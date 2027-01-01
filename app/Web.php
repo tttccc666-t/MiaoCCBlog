@@ -1,0 +1,159 @@
+<?php
+declare(strict_types=1);
+
+namespace Miao;
+
+final class Web
+{
+    private readonly Site $site;
+    private readonly Posts $posts;
+    private readonly Discussion $discussion;
+
+    public function __construct(private readonly Database $db)
+    {
+        $this->site = new Site($db);
+        $this->posts = new Posts($db);
+        $this->discussion = new Discussion($db, $this->site);
+    }
+
+    public function run(string $path, string $method): void
+    {
+        $site = $this->site;
+        $config = $site->config;
+        if (str_starts_with($path, '/studio-')) {
+            $auth = new Auth($this->db, $site);
+            $entrance = $auth->entrance();
+            if ($path === $entrance || str_starts_with($path, $entrance . '/api/')) {
+                Http::headers(true);
+                $auth->start();
+                $studio = new Studio($this->db, $site, $auth, $this->posts, $this->discussion);
+                if ($path !== $entrance) {
+                    Http::json($studio->api(substr($path, strlen($entrance) + 5), $method));
+                }
+                if (!in_array($method, ['GET','HEAD'], true)) {
+                    throw new Problem('请刷新页面。', 405);
+                }
+                require dirname(__DIR__) . '/templates/studio.php';
+                return;
+            }
+        }
+        if (str_starts_with($path, '/api/')) {
+            $this->api($path, $method);
+            return;
+        }
+        if (!in_array($method, ['GET','HEAD'], true)) {
+            throw new Problem('请求方法不支持。', 405);
+        }
+        if (in_array($path, ['/feed.xml','/rss.xml','/sitemap.xml','/robots.txt'], true)) {
+            $feeds = new Feeds($this->db, $site);
+            if ($path === '/robots.txt') {
+                header('Content-Type: text/plain; charset=utf-8');
+                echo "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: " . $site->base . "/sitemap.xml\n";
+            } elseif ($path === '/sitemap.xml') {
+                header('Content-Type: application/xml; charset=utf-8');
+                echo $feeds->sitemap();
+            } else {
+                header('Content-Type: application/rss+xml; charset=utf-8');
+                echo $feeds->rss();
+            }
+            return;
+        }
+        $posts = $this->posts;
+        $page = Input::page($_GET['page'] ?? 1);
+        $q = $tag = $category = '';
+        $nav = $path;
+        $canonical = $site->base . $path;
+        $description = $config['description'] ?: $config['tagline'];
+        $picture = $config['banner'] ?: Art::path('day');
+        $navItems = ['/' => '首页', '/archives' => '归档', '/tags' => '标签', '/guestbook' => '留言', '/about' => '关于'];
+        if (!$config['guestbook']) {
+            unset($navItems['/guestbook']);
+        }
+        $title = $navItems[$path] ?? '';
+        $home = $path === '/';
+        $view = 'listing';
+        $article = null;
+        $thread = null;
+        $filters = [];
+        $anchor = '';
+        if ($home) {
+            $category = Http::query('category', 32);
+            $categories = $posts->categories();
+            $title = $category !== '' ? $category : $config['author'];
+            $filters = $category === '' ? [] : ['category'=>$category];
+            $anchor = '#posts';
+            $list = $posts->listing($page, $config['perPage'], $category, home: true);
+        } elseif ($path === '/archives') {
+            $view = 'archives';
+            $list = $posts->listing($page, 60);
+        } elseif ($path === '/tags') {
+            $tag = Http::query('tag', 28);
+            $tags = $posts->allTags();
+            if ($tag !== '') {
+                $filters = ['tag'=>$tag];
+                $title = '#' . $tag;
+            }
+            $list = $posts->listing($page, $config['perPage'], tag: $tag);
+        } elseif ($path === '/search') {
+            $q = Http::query('q');
+            $title = $q === '' ? '搜索' : '搜索 · ' . $q;
+            $filters = ['q'=>$q];
+            $list = $posts->listing($page, $config['perPage'], q: $q);
+            header('X-Robots-Tag: noindex');
+        } elseif ($path === '/guestbook' && $config['guestbook']) {
+            $view = 'guestbook';
+            $thread = $this->discussion->thread(null, $page);
+        } elseif ($path === '/about') {
+            $view = 'about';
+        } elseif (preg_match('~^/post/([^/]+)$~D', $path, $matches) && ($article = $posts->find($matches[1]))) {
+            $view = 'post';
+            $nav = '/';
+            $title = $article['title'];
+            $canonical = $site->base . Posts::path($article['slug']);
+            $description = $article['summary'] ?: Markdown::excerpt($article['body']);
+            $picture = $article['cover'] ?: $picture;
+            $tags = $posts->tags($article['id']);
+            $prev = $posts->adjacent($article, false);
+            $next = $posts->adjacent($article, true);
+            if ($config['comments'] && $article['comments_enabled']) {
+                $thread = $this->discussion->thread($article['id'], $page);
+            }
+        } else {
+            $view = 'missing';
+            $title = '页面未找到';
+            $canonical = '';
+            http_response_code(404);
+        }
+
+        if ($page > 1 && isset($list)) {
+            $filters['page'] = $page;
+        }
+        if ($filters) {
+            $canonical .= '?' . http_build_query($filters, '', '&', PHP_QUERY_RFC3986);
+        }
+        $title = $title . ' · ' . $config['name'];
+        require dirname(__DIR__) . '/templates/site.php';
+    }
+
+    private function api(string $path, string $method): never
+    {
+        if ($method === 'GET') {
+            if ($path === '/api/search') {
+                $q = Http::query('q');
+                Http::json($this->posts->listing(1, 8, q: $q));
+            }
+            if ($path === '/api/likes') {
+                Http::json($this->discussion->likes((int)Http::query('post'), false));
+            }
+        } elseif ($method === 'POST') {
+            $data = Http::body($this->site);
+            if ($path === '/api/messages') {
+                Http::json($this->discussion->submit($data), 201);
+            }
+            if ($path === '/api/likes') {
+                Http::json($this->discussion->likes((int)($data['post'] ?? 0), true));
+            }
+        }
+        throw new Problem('接口不存在。', 404);
+    }
+}

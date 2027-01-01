@@ -1,0 +1,74 @@
+<?php
+declare(strict_types=1);
+
+namespace Miao;
+
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
+use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
+use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
+use League\CommonMark\Extension\Footnote\FootnoteExtension;
+use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
+use League\CommonMark\MarkdownConverter;
+use League\CommonMark\Node\StringContainerInterface;
+
+final class Markdown
+{
+    private static function converter(): MarkdownConverter
+    {
+        static $converter = null;
+        if (!$converter) {
+            $env = new Environment([
+                'html_input' => 'escape',
+                'allow_unsafe_links' => false,
+                'max_nesting_level' => 30,
+                'heading_permalink' => ['insert'=>'none', 'apply_id_to_heading'=>true],
+                'slug_normalizer' => ['max_length'=>100],
+                'max_delimiters_per_line' => 500,
+                'table' => ['wrap' => ['enabled' => true, 'attributes' => ['class' => 'table-scroll']]],
+                'external_link' => ['open_in_new_window' => true],
+            ]);
+            $env->addExtension(new CommonMarkCoreExtension());
+            $env->addExtension(new GithubFlavoredMarkdownExtension());
+            $env->addExtension(new ExternalLinkExtension());
+            $env->addExtension(new HeadingPermalinkExtension());
+            $env->addExtension(new FootnoteExtension());
+            $converter = new MarkdownConverter($env);
+        }
+        return $converter;
+    }
+
+    public static function html(string $source): string
+    {
+        return self::converter()->convert($source)->getContent();
+    }
+
+    /** Use the same parsed headings and IDs for the body and the table of contents. */
+    public static function article(string $source): array
+    {
+        $result = self::converter()->convert($source);
+        $outline = [];
+        foreach ($result->getDocument()->children() as $node) {
+            if (!$node instanceof Heading || $node->getLevel() > 3) {
+                continue;
+            }
+            $text = '';
+            foreach ($node->iterator() as $child) {
+                if ($child instanceof StringContainerInterface) {
+                    $text .= $child->getLiteral();
+                }
+            }
+            if (trim($text) !== '') {
+                $outline[] = ['id'=>$node->data->get('attributes/id'), 'level'=>$node->getLevel(), 'text'=>$text];
+            }
+        }
+        return ['html'=>$result->getContent(), 'outline'=>$outline];
+    }
+
+    public static function excerpt(string $body): string
+    {
+        $plain = html_entity_decode(strip_tags(self::html($body)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $plain)), 0, 260, '…');
+    }
+}

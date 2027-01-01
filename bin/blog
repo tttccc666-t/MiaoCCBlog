@@ -1,0 +1,79 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+use Miao\{Art,Auth,Database,Input,Site};
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+umask(0077);
+date_default_timezone_set('Asia/Shanghai');
+$action = $argv[1] ?? 'help';
+
+try {
+    if (!in_array($action, ['init', 'reset', 'url', 'backup', 'cache-art', 'migrate'], true)) {
+        echo <<<HELP
+        php bin/blog init https://your-domain      初始化空博客，显示一次登录资料
+        php bin/blog url                           显示当前管理入口
+        php bin/blog reset                         重设临时密码，注销所有已登录设备
+        php bin/blog backup /private/blog.sqlite   创建一致的 SQLite 快照，不含媒体文件
+        php bin/blog cache-art                     缓存 MIKUPARA 主题插画
+        php bin/blog migrate                       补建缺少的表和索引
+
+        请用与 PHP 进程相同的系统用户执行。MIAO_STORAGE 可指定存储目录。
+
+        HELP;
+        exit;
+    }
+    $db = new Database(null, $action === 'init' || $action === 'migrate');
+    if ($action === 'migrate') {
+        echo "数据库已更新。\n";
+        exit;
+    }
+    if ($action === 'cache-art') {
+        Art::cache($db);
+        exit;
+    }
+    if ($action === 'backup') {
+        $dest = $argv[2] ?? '';
+        $folder = realpath(dirname($dest));
+        if (!$folder || $dest === '' || file_exists($dest)
+            || str_starts_with($folder . '/', dirname(__DIR__) . '/public/')) {
+            throw new RuntimeException('请指定公开目录以外的新文件路径。');
+        }
+        $db->run('VACUUM INTO ?', [$dest]);
+        echo "数据库已备份。请同时复制 media 目录。\n";
+        exit;
+    }
+    $password = bin2hex(random_bytes(14));
+    if ($action === 'init') {
+        $url = rtrim($argv[2] ?? '', '/');
+        if (!preg_match('~^https?://[a-zA-Z0-9.-]+(:\d{1,5})?$~D', $url)
+            || (str_starts_with($url, 'http://') && !in_array(parse_url($url, PHP_URL_HOST), ['localhost','127.0.0.1'], true))) {
+            throw new RuntimeException('请提供不含路径的 HTTPS 站点地址。本机调试可使用 http://127.0.0.1:端口');
+        }
+        $db->write(function () use ($db, $url, $password) {
+            if ($db->value('SELECT count(*) FROM admin')) {
+                throw new RuntimeException('站点已初始化，未修改任何账户。');
+            }
+            $db->run('INSERT INTO site VALUES (1,?,?,?,?)',
+                [$url, Input::json(Site::DEFAULTS), Input::json(Site::DEFAULT_LINKS), time()]);
+            $db->run('INSERT INTO admin(id,username,password,entrance) VALUES(1,?,?,?)',
+                [Site::DEFAULTS['author'], Auth::password($password), '/studio-' . bin2hex(random_bytes(16))]);
+        });
+    }
+    if ($action === 'reset') {
+        $db->write(function () use ($db, $password) {
+            $db->run('UPDATE admin SET password=?, version=version+1, must_change=1 WHERE id=1', [Auth::password($password)]);
+            $db->run('DELETE FROM limits');
+        });
+    }
+    $site = new Site($db);
+    $admin = $db->row('SELECT username,entrance FROM admin WHERE id=1');
+    echo $site->base . $admin['entrance'] . "\n";
+    if ($action === 'init' || $action === 'reset') {
+        echo "用户名  {$admin['username']}\n临时密码  {$password}\n首次登录时请设置新密码。\n";
+    }
+} catch (Throwable $error) {
+    fwrite(STDERR, $error->getMessage() . "\n");
+    exit(1);
+}

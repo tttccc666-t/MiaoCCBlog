@@ -1,0 +1,176 @@
+<?php
+declare(strict_types=1);
+
+use Miao\{Art,Posts};
+
+function h(mixed $value): string
+{
+    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function glyph(string $name, string $extra = ''): string
+{
+    return '<svg width="24" height="24" aria-hidden="true" class="glyph ' . h($extra)
+        . '"><use href="/build/icons.svg#' . h($name) . '"></use></svg>';
+}
+
+function assets(string $entry): void
+{
+    static $files;
+    $files ??= json_decode(file_get_contents(dirname(__DIR__) . '/public/build/.vite/manifest.json'), true, 32, JSON_THROW_ON_ERROR);
+    $bundle = $files["resources/$entry.ts"];
+    if ($entry === 'theme') {
+        echo '<script src="/build/' . h($bundle['file']) . '"></script>';
+        return;
+    }
+    $css = [];
+    $loaded = [];
+    $collect = function ($chunk) use (&$collect, $files, &$css, &$loaded) {
+        foreach (($chunk['imports'] ?? []) as $key) {
+            if (isset($loaded[$key])) {
+                continue;
+            }
+            $loaded[$key] = true;
+            $collect($files[$key]);
+            echo '<link rel="modulepreload" href="/build/' . h($files[$key]['file']) . '">';
+        }
+        foreach ($chunk['css'] ?? [] as $file) {
+            $css[$file] = true;
+        }
+    };
+    $collect($bundle);
+    foreach (array_keys($css) as $file) {
+        echo '<link rel="stylesheet" href="/build/' . h($file) . '">';
+    }
+    echo '<script type="module" src="/build/' . h($bundle['file']) . '"></script>';
+}
+
+function iconLink(array $link): string
+{
+    $icon = $link['icon'];
+    $image = str_starts_with($icon, '/') ? '<img class="glyph" alt="" src="' . h($icon) . '">' : glyph($icon, 'brand-' . $icon);
+    return '<a class="profile-link" href="' . h($link['url']) . '" title="' . h($link['name']) . '" target="_blank" rel="noopener noreferrer me">'
+        . $image . '<span>' . h($link['name']) . '</span>' . glyph('arrowupright', 'out-arrow') . '</a>';
+}
+
+function linkBar(array $links, bool $hero = false): void
+{
+    if (!$links) {
+        return;
+    }
+    echo '<div class="profile-links">';
+    foreach ($hero ? array_slice($links, 0, 3) : $links as $link) {
+        echo iconLink($link);
+    }
+    if ($hero && count($links) > 3) {
+        echo '<details class="more-links"><summary class="profile-link" aria-label="更多个人链接">' . glyph('ellipsis') . '</summary><div>';
+        foreach (array_slice($links, 3) as $link) {
+            echo iconLink($link);
+        }
+        echo '</div></details>';
+    }
+    echo '</div>';
+}
+
+function heading(string $title, string $label, bool $rss = false, bool $main = false): void
+{
+    $tag = $main ? 'h1' : 'h2';
+    ?>
+    <div class="section-head">
+        <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <<?= $tag ?>><?= h($title) ?></<?= $tag ?>>
+        <span class="section-code" aria-hidden="true">// <?= h($label) ?></span>
+        <span class="trace" aria-hidden="true"></span>
+        <?php if ($rss): ?>
+            <a class="rss" href="/feed.xml" target="_blank" rel="noopener"><?= glyph('rss') ?><span>订阅 RSS</span></a>
+        <?php endif ?>
+    </div>
+    <?php
+}
+
+function pageLinks(array $list, string $path, array $params = [], string $anchor = ''): void
+{
+    if ($list['pages'] <= 1 && $list['page'] <= 1) {
+        return;
+    }
+    $current = $list['page'];
+    $last = max(1,$list['pages']);
+    $url = function (int $page) use ($params, $path, $anchor) {
+        unset($params['page']);
+        if ($page > 1) {
+            $params['page'] = $page;
+        }
+        return h($path . (!$params ? '' : '?' . http_build_query($params)) . $anchor);
+    };
+    echo '<nav aria-label="翻页" class="pages">';
+    if ($current > 1) {
+        echo '<a rel="prev" href="' . $url(min($current-1,$last)) . '">' . glyph('chevronleft') . '上一页</a>';
+    }
+    echo '<span>' . $current . ' / ' . $last . '</span>';
+    if ($current < $last) {
+        echo '<a rel="next" href="' . $url($current+1) . '">下一页' . glyph('chevronright') . '</a>';
+    }
+    echo '</nav>';
+}
+
+function emptyView(string $text, bool $guestbook = false, bool $showLink = true): void
+{
+    $peaks = [2,4,7,11,16,10,6,11,19,32,54,76,49,28,14,7,5,9,15,8,5,3,2];
+    ?>
+    <div class="empty-view">
+        <div class="empty-stage">
+            <?php foreach (['aqua', 'pink'] as $color): ?>
+                <span class="waveform <?= $color ?>" aria-hidden="true">
+                    <?php foreach ($peaks as $v): ?><i style="height:<?= $v ?>%"></i><?php endforeach ?>
+                </span>
+            <?php endforeach ?>
+            <a class="sleep-art" href="<?= Art::link('rest') ?>" target="_blank" rel="noopener noreferrer" title="みくにゃん · Meloha">
+                <img src="<?= Art::path('rest') ?>" width="2244" height="1602" alt="Meloha 的插画《みくにゃん》，打盹的猫耳初音">
+            </a>
+        </div>
+        <p><?= h($text) ?></p>
+        <?php if ($showLink): ?>
+            <a class="empty-link" href="<?= $guestbook ? '/guestbook' : '/about' ?>"><?= $guestbook ? '去留言板打个招呼' : '关于我' ?><?= glyph('arrowright') ?></a>
+        <?php endif ?>
+    </div>
+    <?php
+}
+
+function metadata(array $post, bool $category = false): void
+{
+    $length = $post['characters'] ?? mb_strlen($post['body']);
+    ?>
+    <div class="meta">
+        <span><?= glyph('calendardays') ?><time datetime="<?= date(DATE_ATOM, $post['published_at']) ?>"><?= date('Y.m.d', $post['published_at']) ?></time></span>
+        <?php if ($category): ?><a href="/?category=<?= rawurlencode($post['category']) ?>#posts"><?= glyph('folder') ?><?= h($post['category']) ?></a><?php endif ?>
+        <span><?= glyph('clock3') ?>约 <?= max(1,(int)ceil($length / 450)) ?> 分钟阅读</span>
+    </div>
+    <?php
+}
+
+function cards(array $items, bool $home): void
+{
+    $heading = $home ? 'h3' : 'h2';
+    echo '<div class="post-grid">';
+    foreach ($items as $post) {
+        $color = abs(crc32($post['category'])) % 4;
+        ?>
+        <article class="preview">
+            <a href="<?= h(Posts::path($post['slug'])) ?>">
+                <div class="cover <?= $post['cover'] ? '' : 'default-cover' ?>">
+                    <?php if ($post['cover']): ?>
+                        <img loading="lazy" alt="" src="<?= h($post['cover']) ?>">
+                    <?php else: ?>
+                        <span class="cover-letters" aria-hidden="true"><?= h(mb_substr($post['title'], 0, 12)) ?></span>
+                    <?php endif ?>
+                    <span class="category cat-<?= $color ?>"><?= $post['pinned'] ? glyph('pin') : '<i></i>' ?><?= h($post['category']) ?></span>
+                </div>
+                <<?= $heading ?>><?= h($post['title']) ?></<?= $heading ?>>
+                <?php if ($post['summary'] !== ''): ?><p><?= h($post['summary']) ?></p><?php endif ?>
+                <?php metadata($post) ?>
+            </a>
+        </article>
+        <?php
+    }
+    echo '</div>';
+}

@@ -1,0 +1,16 @@
+/node_modules/
+/vendor/
+/public/build/
+/storage/
+/public/.user.ini
+/public/.well-known/
+.env
+.env.*
+*.sqlite*
+*.log
+*.bak
+.DS_Store
+/public/.next-icons.svg
+*.pem
+*.key
+*.credentials
