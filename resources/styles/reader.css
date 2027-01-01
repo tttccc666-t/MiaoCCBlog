@@ -1,10 +1,10 @@
 .inner #main {padding:clamp(28px,4vw,64px) 0 70px;overflow-wrap:anywhere}
-.narrow {max-width:820px}
+.narrow {max-width:clamp(700px,68vw,800px)}
 .back {color:var(--muted);font-size:15px;gap:5px}
-.post h1 {font:800 clamp(28px,3vw,42px)/1.38 var(--text);margin:20px 0 12px}
+.post h1 {font:800 clamp(28px,3.8vw,42px)/1.38 var(--text);margin:20px 0 12px}
 .post .meta {margin:0 0 26px}
 .article-cover {width:100%;aspect-ratio:2.42/1;object-fit:cover;border-radius:18px;margin-bottom:26px}
-.prose {font:400 clamp(16px,1.33vw,18px)/1.94 var(--text);color:var(--copy);overflow-wrap:anywhere}
+.prose {font:400 clamp(16px,1.72vw,18px)/1.94 var(--text);color:var(--copy);overflow-wrap:anywhere}
 .prose p,.prose ul,.prose ol,.prose blockquote,.prose pre,.prose .table-scroll {margin:0 0 1.12em}
 .prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6 {margin:1.6em 0 .7em;color:var(--ink);font-weight:750;line-height:1.44}
 .prose h1,.prose h2 {font-size:1.46em;position:relative;padding-left:.62em}

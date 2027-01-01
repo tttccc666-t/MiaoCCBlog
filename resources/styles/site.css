@@ -101,7 +101,7 @@ main {flex:1}
 :root[data-theme="night"] .sky {background-color:#080914;background-image:linear-gradient(123deg,#06192e,#131337 42%,#0a0815 80%)}
 :root[data-theme="night"] .sky::after {opacity:.065}
 :root[data-theme="night"] .sky::before {opacity:.8;background-image:linear-gradient(#04e1da40 1px,transparent 1px),linear-gradient(90deg,#04e1da40 1px,transparent 1px)}
-:root[data-theme="night"] .hero-visual {width:56%;background:var(--night) right top / cover no-repeat;mask-image:linear-gradient(90deg,transparent 0%,black 29%)}
+:root[data-theme="night"] .hero-visual {width:52%;background:var(--night) right top / cover no-repeat;mask-image:linear-gradient(90deg,transparent 0%,black 29%)}
 :root[data-theme="night"] .hero-visual.custom-night {width:100%;background-position:center;mask-image:linear-gradient(90deg,#0003,#0006 36%,#000 65%)}
 :root[data-theme="night"] .profile h1>span {text-shadow:0 0 23px #45f7fa3a}
 :root[data-theme="night"] .spark {stroke:var(--paper);filter:drop-shadow(0 0 7px #58eeff7a)}
@@ -127,7 +127,10 @@ main {flex:1}
 .rss {font-size:clamp(15px,1.3vw,21px);font-weight:600;color:var(--muted);min-height:40px}
 .rss:hover,.back:hover,.meta a:hover {color:var(--accent)}
 .rss svg {width:1.28em;height:1.28em}
+.home #main,.home #posts {display:flex;flex-direction:column}
 .home #main {position:relative}
+.home #posts {flex:1}
+.home .empty-view {flex:1;justify-content:center}
 .empty-view {display:flex;align-items:center;flex-direction:column;text-align:center;padding:clamp(12px,1.8vh,30px) 0 clamp(30px,4vh,50px)}
 .empty-stage {display:flex;align-items:center;justify-content:center;position:relative;width:100%;isolation:isolate;gap:2.4%}
 .empty-stage::before {content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#12d1d04d 1px,transparent 1px) center /14px 14px;mask-image:radial-gradient(ellipse 50% 45% at center,#000 45%,transparent)}
@@ -214,6 +217,7 @@ main {flex:1}
 @media (max-width:850px) {
   .wrap {width:92%}
   .hero {--hero-height:clamp(358px,50vw,407px)}
+  .sleep-art {width:min(40vw,310px)}
   .profile h1 {font-size:5.5vw}
   .profile h1.name-long {font-size:3.4vw}
   .profile .profile-links {gap:7px;max-width:62%;font-size:13px}
@@ -260,9 +264,8 @@ main {flex:1}
   .rss {gap:5px;font-size:13px}
   .rss svg {width:16px;height:16px}
   .divider {height:6.5vw;min-height:22px}
-  .home #main {display:flex;flex-direction:column;margin-top:6px}
-  .home #posts {display:flex;flex-direction:column;flex:1}
-  .home .empty-view {flex:1;justify-content:center;padding:22px 0 48px}
+  .home #main {margin-top:6px}
+  .home .empty-view {padding:22px 0 48px}
   .empty-stage {gap:1%}
   .empty-stage::before {background-size:9px 9px}
   .sleep-art {width:60%}
@@ -278,6 +281,7 @@ main {flex:1}
   .filters a,.post-tags a {padding:5px 13px;font-size:14px}
 }
 @media (max-width:365px) {
+  .profile p {max-width:46.5%}
   .profile .profile-link {padding-inline:.47em;gap:.31em}
   .profile .profile-links {max-width:96%}
   .section-code {display:none}
