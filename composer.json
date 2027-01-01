@@ -2,7 +2,7 @@
     "name": "fsun-god/miaocc-blog",
     "description": "喵.cc 个人博客",
     "type": "project",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.1",
         "ext-dom": "*",
