@@ -2,6 +2,8 @@
 /vendor/
 /public/build/
 /storage/
+/dist/
+/RELEASE.json
 /public/.user.ini
 /public/.well-known/
 .env

@@ -58,6 +58,12 @@ final class Backup
 
     public static function check(string $target): array
     {
+        [$path,$manifest] = self::readManifest($target);
+        return self::validate($path,$manifest);
+    }
+
+    private static function readManifest(string $target): array
+    {
         $path = $target ? realpath($target) : false;
         if (!$path || !is_file($path . '/manifest.json') || is_link($path . '/manifest.json')) {
             throw new RuntimeException('备份不存在或未完成。');
@@ -67,7 +73,60 @@ final class Backup
             || !isset($manifest['files']['blog.sqlite'])) {
             throw new RuntimeException('无法识别备份清单。');
         }
-        return self::validate($path,$manifest);
+        return [$path,$manifest];
+    }
+
+    /** Restore only listed data into a new private directory. Publish the database last. */
+    public static function restore(string $source, string $destination): array
+    {
+        [$from,$manifest] = self::readManifest($source);
+        $parent = realpath(dirname($destination));
+        $name = basename($destination);
+        if (!$parent || !is_dir($parent) || in_array($name,['','.','..'],true)
+            || !Database::outsidePublic($parent) || str_starts_with($parent.'/',$from.'/')) {
+            throw new RuntimeException('请在 public 和备份之外指定新的私有目录，父目录必须已存在。');
+        }
+        $path = $parent.'/'.$name;
+        if (file_exists($path) || is_link($path)) {
+            throw new RuntimeException('恢复目录已存在，请指定全新的路径。');
+        }
+        self::validate($from,$manifest);
+        if (!mkdir($path,0700)) {
+            throw new RuntimeException('无法创建新的恢复目录。');
+        }
+        $staging = $path.'/.restoring';
+        try {
+            foreach ([$staging,$staging.'/media',$staging.'/art',$path.'/sessions'] as $dir) {
+                if (!mkdir($dir,0700)) {
+                    throw new RuntimeException('无法建立恢复目录。');
+                }
+            }
+            foreach ($manifest['files'] as $file=>$_) {
+                if (!copy($from.'/'.$file,$staging.'/'.$file) || !chmod($staging.'/'.$file,0600)) {
+                    throw new RuntimeException('复制备份失败，请检查磁盘空间与访问权限。');
+                }
+            }
+            // Recheck the actual copy, including image references, before it can be opened by the site.
+            $result = self::validate($staging,$manifest);
+            foreach (['media','art','blog.sqlite'] as $file) {
+                if (!rename($staging.'/'.$file,$path.'/'.$file)) {
+                    throw new RuntimeException('恢复文件失败。');
+                }
+            }
+            rmdir($staging);
+            return $result;
+        } catch (\Throwable $e) {
+            // Only remove files we created and checked. Never recurse through an arbitrary directory.
+            foreach ([$staging,$path] as $dir) {
+                foreach ($manifest['files'] as $file=>$_) {
+                    @unlink($dir.'/'.$file);
+                }
+                foreach (['media','art','sessions',''] as $sub) {
+                    @rmdir($dir.'/'.$sub);
+                }
+            }
+            throw $e;
+        }
     }
 
     private static function valid(string $name): bool

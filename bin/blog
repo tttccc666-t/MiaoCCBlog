@@ -2,22 +2,32 @@
 <?php
 declare(strict_types=1);
 
-use Miao\{Art,Auth,Backup,Database,Doctor,Input,Library,Site};
+use Miao\{Art,Auth,Backup,Database,Distribution,Doctor,Input,Library,Site};
 
 umask(0077);
 date_default_timezone_set('Asia/Shanghai');
 $action = $argv[1] ?? 'help';
 
 try {
+    if (in_array($action,['version','verify'],true)) {
+        require dirname(__DIR__).'/app/Distribution.php';
+        echo Distribution::version()."\n";
+        if ($action==='verify') {
+            echo '校验通过，清单中的 '.Distribution::verify()." 个文件均匹配。\n";
+        }
+        exit;
+    }
     if ($action === 'doctor') {
         require dirname(__DIR__).'/app/Database.php';
         require dirname(__DIR__).'/app/Doctor.php';
         exit((new Doctor())->run() ? 0 : 1);
     }
-    if (!in_array($action, ['init', 'reset', 'url', 'backup', 'snapshot', 'check-backup', 'cache-art', 'migrate', 'disable-2fa', 'rotate-entry'], true)) {
+    if (!in_array($action, ['init', 'reset', 'url', 'backup', 'snapshot', 'check-backup', 'restore', 'cache-art', 'migrate', 'disable-2fa', 'rotate-entry'], true)) {
         echo <<<HELP
         php bin/blog init https://your-domain [--blank] 初始化空博客，--blank 不带示例身份和个人链接
         php bin/blog doctor                        检查 PHP、依赖、前端资源和数据库
+        php bin/blog version                       查看部署包版本和来源提交
+        php bin/blog verify                        逐项核对部署包文件
         php bin/blog url                           显示当前管理入口
         php bin/blog disable-2fa                   关闭两步验证，注销所有已登录设备
         php bin/blog rotate-entry                  更换管理入口，注销所有已登录设备
@@ -25,6 +35,7 @@ try {
         php bin/blog backup /private/blog.sqlite   创建一致的 SQLite 快照，不含媒体文件
         php bin/blog snapshot /private/new-folder  备份数据库、图片和插画，附校验清单
         php bin/blog check-backup /private/folder  检查备份内容和数据库完整性
+        php bin/blog restore <快照目录> <新目录>    校验并恢复到新的私有数据目录
         php bin/blog cache-art                     缓存 MIKUPARA 主题插画
         php bin/blog migrate                       补建缺少的表和索引
 
@@ -37,10 +48,17 @@ try {
         throw new RuntimeException('请先执行 composer install。');
     }
     require dirname(__DIR__) . '/vendor/autoload.php';
-    if ($action === 'snapshot' || $action === 'check-backup') {
+    if (in_array($action,['snapshot','check-backup','restore'],true)) {
         $dest = $argv[2] ?? '';
-        $result = $action === 'snapshot' ? Backup::create(new Database(),$dest) : Backup::check($dest);
+        $result = match ($action) {
+            'snapshot' => Backup::create(new Database(),$dest),
+            'restore' => Backup::restore($dest,$argv[3] ?? ''),
+            default => Backup::check($dest),
+        };
         echo "备份校验通过，共 {$result['count']} 个数据文件。\n";
+        if ($action==='restore') {
+            echo "已恢复到新目录，原站点仍在使用原数据。请核对密钥与权限，指定新的 MIAO_STORAGE 再执行 migrate 和 doctor。\n";
+        }
         if ($result['needs_factor_key']) {
             echo "此快照启用了两步验证，请单独安全保存 storage/factor.key。\n";
         }

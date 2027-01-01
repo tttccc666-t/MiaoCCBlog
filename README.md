@@ -2,7 +2,7 @@
 
 [Fsun_God 的个人博客](https://xn--i2r.cc/)。PHP 和 SQLite 负责服务端渲染、管理接口和数据存储，Vue 3 与 TypeScript 负责搜索、阅读互动和管理中心。样式、图标和字体通过 Vite 在本地打包。
 
-[本地运行](#本地运行) · [部署](#部署) · [写作与管理](#写作与管理) · [阅读博客](#阅读博客) · [MIT 许可](LICENSE)
+[下载免构建部署包](https://github.com/tttccc666-t/MiaoCCBlog/releases/latest/download/MiaoCCBlog-dist.zip) · [SHA-256](https://github.com/tttccc666-t/MiaoCCBlog/releases/latest/download/MiaoCCBlog-dist.zip.sha256) · [安装与升级](INSTALL.md) · [写作与管理](#写作与管理) · [阅读博客](#阅读博客) · [MIT 许可](LICENSE)
 
 新站没有示例文章。自建时用 `--blank` 初始化，从空白身份开始。站点内置波形图、唱片图案和交互音效，无需下载插画或配置 AI 密钥。第一篇文章发布后，首页自动切换到文章列表。
 
@@ -100,6 +100,16 @@
 - 阅读专栏时，目录根据本机最近阅读记录显示进度。打开一篇文章可展开专栏目录，按章节顺序前后翻篇。超过 10 篇时，专栏页支持按标题或序号查找以及隐藏已读章节。每个公开专栏都有 `/series/{地址}/feed.xml`，按发布时间提供最近 30 篇摘要。
 - [订阅页面](https://xn--i2r.cc/subscribe)提供最近 30 篇公开文章的摘要，支持 [RSS](https://xn--i2r.cc/feed.xml)、[Atom](https://xn--i2r.cc/atom.xml) 和 [JSON Feed](https://xn--i2r.cc/feed.json)。[站点地图](https://xn--i2r.cc/sitemap.xml)也包含公开专栏、已发布的说说与独立页面。
 
+## 下载与发布
+
+[最新 Release](https://github.com/tttccc666-t/MiaoCCBlog/releases/latest) 的 `MiaoCCBlog-dist.zip` 已包含生产依赖、字体、音效和编译后的前端文件。服务器只需要 PHP 和相关扩展。下载同一版本的 ZIP 和校验文件，按 [免构建安装说明](INSTALL.md) 核对、解压和初始化。首发版 `v1.0.0` 保留原文件名，后续版本提供固定的最新下载地址。
+
+[发布流程](.github/workflows/release.yml) 在 `main` 有推送时运行。它从提交快照在临时目录安装锁定的依赖并打包，随后在 PHP 8.1、8.4 上解压成品做安装和回归测试，并用 Chrome 检查前后台交互。通过后发布同一份 ZIP 和 SHA-256，并下载比对。版本标记由提交日期（UTC）与提交号前八位组成。同一提交重复运行会核对已有附件，流程不会替换已发布的包。若已有更新的提交进入主分支，过期的运行会跳过发布。
+
+PR 仅构建和测试。维护者可在 Actions 中选择 **Build, test and release → Run workflow** 对 `main` 手动重试。仅发布任务获得仓库写权限，使用 GitHub 运行时令牌，无需个人令牌或服务器凭据。发布不会修改任何已经部署的网站。
+
+在干净的 Git 工作区运行 `python3 bin/package.py` 可自行构建 `dist/`，再用 `python3 tests/distribution.py dist` 检查包内容。需要 Python 3.9+ 和下节的构建环境。打包源为当前 HEAD，只收录指定源码路径和这次构建产生的 `vendor/`、`public/build/`。输入目录不包含本机的 `storage/`、密钥、上传文件或旧构建产物。
+
 ## 本地运行
 
 使用 PHP 8.1 及以上的 8.x 版本、Composer 2、Node.js 20.19 或 22.12 及以上兼容版本。PHP 需要 PDO SQLite（含 JSON 函数）、DOM、XMLWriter、mbstring、Sodium 和支持 WebP 的 GD。缓存主题图和使用 Gemini 需要 cURL，导出专栏电子书需要 zip 和 GD 的 JPEG 支持，输入中文域名建议安装 intl。
@@ -164,12 +174,15 @@ runuser -u miaocc -- curl --fail --silent --show-error --output /dev/null \
 | 操作 | 命令 |
 | --- | --- |
 | 检查环境、构建与数据库 | `php bin/blog doctor` |
+| 查看部署包版本与来源提交 | `php bin/blog version` |
+| 按包内清单核对已分发文件 | `php bin/blog verify` |
 | 找回管理入口 | `php bin/blog url` |
 | 重设临时密码并注销已登录设备 | `php bin/blog reset` |
 | 更换隐藏入口并注销已登录设备 | `php bin/blog rotate-entry` |
 | 应急关闭两步验证并注销已登录设备 | `php bin/blog disable-2fa` |
 | 创建带文件清单的快照 | `php bin/blog snapshot /private/backup/snapshot-01` |
 | 校验已有快照 | `php bin/blog check-backup /private/backup/snapshot-01` |
+| 恢复到全新私有目录 | `php bin/blog restore /private/backup/snapshot-01 /private/restore-01` |
 | 更新数据库表和索引 | `php bin/blog migrate` |
 | 确认插画授权后手动缓存（可选） | `php bin/blog cache-art` |
 | 制作一致的 SQLite 快照 | `php bin/blog backup /private/backup/blog.sqlite` |
@@ -182,13 +195,13 @@ runuser -u miaocc -- curl --fail --silent --show-error --output /dev/null \
 
 **启用 Gemini 后，另行安全备份 `storage/gemini.key`。** API 密钥经 Sodium 加密后保存在数据库中，解密文件只在首次保存密钥时生成，权限为 0600。快照包含密文和协作偏好，不包含解密文件。将解密文件和数据库分开保管。恢复时可将对应文件放回同一数据目录并确保 PHP 用户可读，或在后台重新填写 API 密钥。管理中心的内容 JSON 不含 Gemini 配置、凭据和用量。
 
-恢复时先校验备份，暂停写入并保留旧目录。将已校验的数据库、图片及插画复制到全新的私有数据目录，需要时单独恢复密钥。请勿混用旧的 WAL 或会话文件。以下命令只在新目录准备副本，完成后再按部署配置切换 `MIAO_STORAGE` 并重载服务。
+仅恢复自己保管的可信快照。先暂停写入并保留旧目录。`restore` 会校验快照，仅复制清单中的数据库、图片和插画，在新目录复核后才放入数据库。目标必须不存在，且要在 `public/` 和源快照之外。旧会话、密钥和目录内的额外文件不会被复制。请按需要单独恢复密钥。恢复会保留快照当时的账号状态、备用码和已记住的入口，如需撤销旧设备权限，请在新目录执行 `rotate-entry` 并妥善保存新地址。以下命令只准备副本，完成后再按部署配置切换 `MIAO_STORAGE` 并重载服务。
 
 ```sh
 php bin/blog check-backup /private/backup/snapshot-01
-mkdir -m 0700 /private/restore-01
-cp -a /private/backup/snapshot-01/{blog.sqlite,media,art} /private/restore-01/
+php bin/blog restore /private/backup/snapshot-01 /private/restore-01
 MIAO_STORAGE=/private/restore-01 php bin/blog migrate
+MIAO_STORAGE=/private/restore-01 php bin/blog doctor
 ```
 
 管理中心「账户安全」还可下载内容 JSON，包含站点配置、个人链接、所有文章、说说、独立页面、图片信息、文章旧地址和留言。完整恢复使用服务器快照。请勿公开分享导出文件。
@@ -201,6 +214,7 @@ php tests/features.php
 php tests/gemini.php
 php tests/series.php
 php tests/epub.php
+php tests/restore.php
 npm run check
 npm run build
 npm run test:browser

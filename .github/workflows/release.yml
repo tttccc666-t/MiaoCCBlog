@@ -1,0 +1,154 @@
+name: Build, test and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build from the committed source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, dom, xmlwriter, gd, mbstring, sodium, zip, curl, intl
+          tools: composer:2.11.4
+          coverage: none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Assemble ZIP, licenses, file inventory and SHA-256
+        run: python3 bin/package.py
+      - name: Check package contents and failure handling
+        run: python3 tests/distribution.py dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployment
+          path: |
+            dist/MiaoCCBlog-dist.zip
+            dist/MiaoCCBlog-dist.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
+
+  test:
+    needs: package
+    name: Test the extracted ZIP on PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.4']
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deployment
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, dom, xmlwriter, gd, mbstring, sodium, zip, curl, intl
+          coverage: none
+      - name: Validate files, install a blank blog and run PHP suites
+        run: |
+          set -euo pipefail
+          sha256sum -c MiaoCCBlog-dist.zip.sha256
+          unzip -q MiaoCCBlog-dist.zip
+          cd "MiaoCCBlog-${GITHUB_SHA:0:8}"
+          php bin/blog verify
+          export MIAO_STORAGE="$RUNNER_TEMP/empty-site"
+          php bin/blog doctor
+          php bin/blog init https://example.org --blank >/dev/null
+          php bin/blog doctor
+          for test in tests/*.php; do php "$test"; done
+          php bin/blog verify
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.php == '8.4'
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Exercise writing and reading in Chromium against the prebuilt assets
+        if: matrix.php == '8.4'
+        run: |
+          set -euo pipefail
+          cd "MiaoCCBlog-${GITHUB_SHA:0:8}"
+          npm ci --ignore-scripts --no-audit --no-fund
+          export CHROMIUM_PATH
+          CHROMIUM_PATH="$(command -v google-chrome)"
+          npm run test:browser
+          php bin/blog verify
+
+  release:
+    name: Publish the tested artifact
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deployment
+      # This job never checks out the source or executes code from the ZIP.
+      - name: Verify target, publish, and compare the public files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          file=MiaoCCBlog-dist.zip
+          sha256sum "$file" | cmp - "$file.sha256"
+          digest="$(sha256sum "$file" | cut -d' ' -f1)"
+          short="${GITHUB_SHA:0:8}"
+          manifest="$(unzip -p "$file" "MiaoCCBlog-$short/RELEASE.json")"
+          tag="$(jq -r .version <<<"$manifest")"
+          [[ "$tag" =~ ^v[0-9]{8}-[0-9a-f]{8}$ && "$tag" == *"-$short" ]]
+          test "$(jq -r .commit <<<"$manifest")" = "$GITHUB_SHA"
+          base="https://github.com/$repo"
+          if [ "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]; then
+            echo "A newer commit is on main. Skipping the superseded release." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft > draft; then
+            test "$(cat draft)" = false
+            echo "Release already exists. Verifying previously published files without replacing them."
+          else
+            subject="$(gh api "repos/$repo/commits/$GITHUB_SHA" --jq '.commit.message | split("\n")[0][:110]')"
+            {
+              printf '## 本次更新\n\n    %s\n\n' "$subject"
+              printf '[查看提交 %s](%s/commit/%s) · [安装与升级](%s/blob/%s/INSTALL.md) · [使用说明](%s/blob/%s/README.md)\n\n' "$short" "$base" "$GITHUB_SHA" "$base" "$tag" "$base" "$tag"
+              echo '### 免构建部署包'
+              echo
+              echo '下载 **MiaoCCBlog-dist.zip** 和 **MiaoCCBlog-dist.zip.sha256**，在下载目录执行 `sha256sum -c MiaoCCBlog-dist.zip.sha256`。'
+              echo '包中已包含 PHP 生产依赖与前端资源。GitHub 自动生成的 Source code 需要另行构建。'
+              echo
+              echo '解压后先执行 `php bin/blog verify` 和 `php bin/blog doctor`。仅公开 `public/` 子目录。已有站点升级前请备份数据和密钥。'
+              echo
+              printf 'SHA-256　`%s`\n' "$digest"
+            } > notes.md
+            gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --latest \
+              --title "MiaoCCBlog $tag" --notes-file notes.md "$file" "$file.sha256"
+          fi
+          test "$(gh api "repos/$repo/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          mkdir downloaded
+          gh release download "$tag" --repo "$repo" --pattern "$file*" --dir downloaded
+          (cd downloaded && sha256sum "$file" | cmp - "$file.sha256")
+          cmp "$file" "downloaded/$file"
+          cmp "$file.sha256" "downloaded/$file.sha256"
+          printf 'Verified [%s](%s/releases/tag/%s) · SHA-256 `%s`\n' "$tag" "$base" "$tag" "$digest" >> "$GITHUB_STEP_SUMMARY"
