@@ -51,8 +51,12 @@ final class Studio
                 'series-posts' => (new Series($this->db))->candidates(Http::query('q'),Input::page(Http::query('page')),(int)Http::query('id')),
                 'overview' => (new Overview($this->db))->data((int)(Http::query('range', 2) ?: 14)),
                 'lookup' => $this->lookup(Http::query('q')),
-                'entries' => (new Entries($this->db))->listing(Http::query('kind'), Input::page(Http::query('page')), true, Http::query('state')==='trash'),
+                'entries' => (new Entries($this->db))->listing(Http::query('kind'), Input::page(Http::query('page')),
+                    true, Http::query('state')==='trash', Http::query('state'), Http::query('q',128)),
                 'entry' => (new Entries($this->db))->edit((int)Http::query('id')),
+                'entry-copies' => (new EntryWriting($this->db))->copies(Http::query('kind'), isset($_GET['id']) ? (int)Http::query('id') : null),
+                'entry-versions' => (new EntryWriting($this->db))->versions((int)Http::query('id')),
+                'entry-snapshot' => (new EntryWriting($this->db))->snapshot((int)Http::query('id'),(int)Http::query('revision')),
                 'images' => (new Library($this->db))->listing(Input::page(Http::query('page')), Http::query('q',140)),
                 'image-usage' => (new Library($this->db))->usage(Http::query('path')),
                 'versions' => (new Writing($this->db))->versions((int)Http::query('id')),
@@ -85,6 +89,7 @@ final class Studio
             'review-create' => (new ReviewLinks($this->db))->create($data),
             'review-revoke' => (new ReviewLinks($this->db))->revoke($data),
             'publication-check' => (new PublicationCheck($this->db,$this->site))->inspect($data),
+            'entry-check' => (new PublicationCheck($this->db,$this->site))->inspectEntry($data),
             'series-epub' => (new Epub($this->db,$this->site))->download($data),
             'series-save' => (new Series($this->db))->save($data),
             'file-save' => (new FileLinks($this->db))->save($data),
@@ -97,6 +102,9 @@ final class Studio
             'discard' => (new Writing($this->db))->discard($data['token'] ?? ''),
             'entry-save' => (new Entries($this->db))->save($data),
             'entry-transition' => (new Entries($this->db))->transition($data),
+            'entry-autosave' => (new EntryWriting($this->db))->autosave($data),
+            'entry-recover' => (new EntryWriting($this->db))->recover($data['token'] ?? ''),
+            'entry-discard' => (new EntryWriting($this->db))->discard($data),
             'image-edit' => (new Library($this->db))->describe($data),
             'image-delete' => (new Library($this->db))->remove((int)($data['id'] ?? 0)),
             'save' => $this->posts->save($data),
@@ -113,7 +121,7 @@ final class Studio
 
     private function preview(array $data): array
     {
-        $result = ['html'=>Markdown::html(Input::text($data['body'] ?? '',150000,'正文'))];
+        $result = ['html'=>Markdown::html(Input::text($data['body'] ?? '',150000,'正文',trim:false))];
         if (!empty($data['cover'])) {
             $path = Media::validate($this->db, $data['cover']);
             $result['frame'] = (new Library($this->db))->frames([$path])[$path] ?? null;
@@ -134,7 +142,7 @@ final class Studio
             SELECT id,kind,CASE WHEN title='' THEN substr(body,1,60) ELSE title END,
                 CASE WHEN published_at IS NULL THEN 'draft' ELSE 'published' END,published_at,updated_at
             FROM entries WHERE deleted_at IS NULL AND (?1='' OR instr(lower(title),lower(?1))
-                OR instr(lower(slug),lower(?1)) OR (kind='moment' AND instr(lower(body),lower(?1))))
+                OR instr(lower(slug),lower(?1)) OR instr(lower(body),lower(?1)))
             UNION ALL
             SELECT id,'series',title,status,NULL,updated_at FROM series WHERE deleted_at IS NULL AND
                 (?1='' OR instr(lower(title),lower(?1)) OR instr(lower(slug),lower(?1)))

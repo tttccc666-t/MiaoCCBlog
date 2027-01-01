@@ -2,14 +2,15 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowRight, CheckCircle2, ClipboardCheck, X } from '@lucide/vue'
 import { api, type Post } from './state'
+import type { Entry } from './entries'
 import { errorMessage } from '../http'
 
-type Field='body'|'title'|'slug'|'tags'|'cover'
+type Field='body'|'title'|'slug'|'tags'|'cover'|'card'
 interface Issue {field:Field;line:number;message:string}
-interface Report {characters:number;minutes:number;images:number;headings:number;links:number;total:number;issues:Issue[]}
-const props=defineProps<{post:Post}>()
+interface Report {characters:number;minutes:number;images:number;headings:number;links:number;total:number;issues:Issue[];cards?:number}
+const props=defineProps<{post:Post|Entry}>()
 const emit=defineEmits<{close:[];jump:[field:Field,line:number]}>()
-const labels={body:'正文',title:'标题',slug:'地址',tags:'标签',cover:'封面'}
+const labels={body:'正文',title:'标题',slug:'地址',tags:'标签',cover:'封面',card:'卡片'}
 const dialog=ref<HTMLDialogElement>()
 const report=ref<Report>()
 const loading=ref(false)
@@ -24,8 +25,13 @@ async function check() {
   if (loading.value) return
   error.value=''
   loading.value=true
-  const {id,title,slug,body,tags,cover}=props.post
-  try {report.value=await api<Report>('publication-check',{id,title,slug,body,tags,cover},controller.signal)}
+  try {
+    if ('kind' in props.post) report.value=await api<Report>('entry-check',props.post,controller.signal)
+    else {
+      const {id,title,slug,body,tags,cover}=props.post
+      report.value=await api<Report>('publication-check',{id,title,slug,body,tags,cover},controller.signal)
+    }
+  }
   catch (e) {if (!controller.signal.aborted) error.value=errorMessage(e)}
   finally {loading.value=false}
 }
@@ -44,7 +50,7 @@ onBeforeUnmount(()=>controller.abort())
           <h2 id="check-heading"><ClipboardCheck/>发布前检查</h2>
           <button class="icon-btn" type="button" aria-label="关闭检查结果" @click="dialog?.close()"><X/></button>
         </div>
-        <p v-if="loading" role="status" class="muted">正在核对文章和站内链接…</p>
+        <p v-if="loading" role="status" class="muted">正在核对正文和站内链接…</p>
         <p v-else-if="error" role="alert" class="error">{{ error }} <button class="subtle" @click="check">重试</button></p>
         <template v-else-if="report">
           <dl>
@@ -53,18 +59,18 @@ onBeforeUnmount(()=>controller.abort())
           <div class="between result" role="status">
             <strong v-if="report.total">{{ report.total }} 处建议核对</strong>
             <strong v-else><CheckCircle2/> 未发现需要调整的地方</strong>
-            <span class="muted">约 {{ report.minutes }} 分钟阅读</span>
+            <span class="muted"><template v-if="report.cards">{{ report.cards }} 张卡片 · </template>约 {{ report.minutes }} 分钟阅读</span>
           </div>
           <ol v-if="report.total">
             <li v-for="(issue,i) in report.issues" :key="i">
               <button type="button" @click="select(issue)">
-                <span>{{ issue.line?'第 '+issue.line+' 行':labels[issue.field] }}</span>
+                <span>{{ issue.field==='card'?'卡片 '+issue.line:issue.line?'第 '+issue.line+' 行':labels[issue.field] }}</span>
                 <span>{{ issue.message }}</span><ArrowRight/>
               </button>
             </li>
           </ol>
           <p v-if="report.total>report.issues.length" class="muted">仅列出前 {{ report.issues.length }} 项，处理后可再次检查。</p>
-          <p class="muted">{{ report.total?'点一项回到编辑器。':'' }}检查当前内容和本站链接，不访问外部网站，不会自动修改或发布文章。</p>
+          <p class="muted">{{ report.total?'点一项回到编辑器。':'' }}仅检查当前内容和本站链接，不访问外部网站，不会修改或发布内容。</p>
         </template>
       </div>
     </dialog>

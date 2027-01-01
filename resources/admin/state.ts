@@ -17,6 +17,10 @@ export interface Settings {
   noticeUntil: number | null
   accent: 'mint'|'sakura'|'violet'
   perPage: number
+  homeMoments: boolean
+  homePages: boolean
+  homeSeries: boolean
+  homeFiles: boolean
   logo: string
   banner: string
   nightBanner: string

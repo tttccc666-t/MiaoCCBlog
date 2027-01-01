@@ -5,7 +5,7 @@ import { request, errorMessage } from '../http'
 
 const labels = {post:'文章',series:'专栏',page:'页面',moment:'说说'}
 interface Match {kind:keyof typeof labels;title:string;url:string;id:number}
-const props=defineProps<{selected:string;post?:number}>()
+const props=defineProps<{selected:string;post?:number;entry?:{kind:'page'|'moment';id?:number}}>()
 const emit=defineEmits<{close:[];select:[title:string,url:string]}>()
 const dialog=ref<HTMLDialogElement>()
 const input=ref<HTMLInputElement>()
@@ -25,7 +25,8 @@ watch([query,retry],([q],_,cleanup)=>{
     try {
       const list=await request<{items:Match[]}>('/api/search?q='+encodeURIComponent(q.trim()),undefined,undefined,controller.signal)
       if (controller.signal.aborted) return
-      results.value=list.items.filter(row=>row.kind!=='post'||row.id!==props.post)
+      results.value=list.items.filter(row=>!(row.kind==='post' && row.id===props.post) &&
+        !(row.kind===props.entry?.kind && row.id===props.entry.id))
     } catch (e) {
       if (!controller.signal.aborted) error.value=errorMessage(e)
     } finally {

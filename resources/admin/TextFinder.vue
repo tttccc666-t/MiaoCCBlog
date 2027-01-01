@@ -56,8 +56,9 @@ function move(by:number) {
 function apply(all=false) {
   if (start.value<0) return
   const before=body.value, value=replacement.value, n=all?count.value:1
-  if (before.length+n*(value.length-query.value.length)>150000) {
-    info.value='替换后会超过 15 万字符，请缩短替换文字。'
+  const limit=props.editor.maxLength>0?props.editor.maxLength:150000
+  if (before.length+n*(value.length-query.value.length)>limit) {
+    info.value='替换后会超过 '+(limit===150000?'15 万':limit)+' 字符，请缩短替换文字。'
     return
   }
   if (all && n>1 && !confirm('替换正文中的全部 '+n+' 处匹配吗？')) return

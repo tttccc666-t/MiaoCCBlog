@@ -188,11 +188,15 @@ function waveCover(int $id): void
     <?php
 }
 
-function cards(array $items, bool $home, array $frames): void
+function cards(array $items, bool $home, array $frames, string $author = '', string $logo = ''): void
 {
     $heading = $home ? 'h3' : 'h2';
     echo '<div class="post-grid">';
     foreach ($items as $post) {
+        if (($post['kind'] ?? '')==='moment') {
+            require __DIR__.'/home-moment.php';
+            continue;
+        }
         $color = $post['cover'] ? abs(crc32($post['category']))%4 : ($post['id']+2)%3;
         ?>
         <article class="preview">

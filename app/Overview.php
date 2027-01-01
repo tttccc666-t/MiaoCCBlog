@@ -68,7 +68,16 @@ final class Overview
             'bytes'=>(int)$this->db->value('SELECT sum(bytes) FROM images'),
             'recent'=>$this->db->rows("SELECT id,title,updated_at,published_at,status FROM posts
                 WHERE deleted_at IS NULL ORDER BY updated_at DESC,id DESC LIMIT 5"),
+            'recentEntries'=>$this->db->rows("SELECT id,kind,CASE WHEN kind='moment' THEN substr(body,1,90) ELSE title END AS title,
+                updated_at,published_at,CASE WHEN published_at IS NULL THEN 'draft' ELSE 'published' END AS status
+                FROM entries WHERE deleted_at IS NULL ORDER BY updated_at DESC,id DESC LIMIT 5"),
+            'upcoming'=>$this->db->rows("SELECT id,'post' AS kind,title,published_at FROM posts
+                WHERE status='published' AND deleted_at IS NULL AND published_at>?1
+                UNION ALL SELECT id,kind,CASE WHEN kind='moment' THEN substr(body,1,90) ELSE title END,published_at
+                FROM entries WHERE deleted_at IS NULL AND published_at>?1 ORDER BY published_at,id LIMIT 6",[$now]),
             'copies'=>(new Writing($this->db))->copies(),
+            'entryCopies'=>$this->db->rows("SELECT c.kind,c.entry_id,c.title,c.token,c.saved_at FROM entry_copies c
+                LEFT JOIN entries e ON c.entry_id=e.id WHERE e.deleted_at IS NULL ORDER BY c.saved_at DESC,c.rowid DESC"),
             'popular'=>$this->db->rows("SELECT p.slug,p.title,sum(v.views) AS views FROM daily_views v
                 JOIN published_posts p ON p.id=v.target WHERE v.section='post' AND v.day BETWEEN ? AND ?
                 GROUP BY v.target ORDER BY views DESC,p.id DESC LIMIT 5", [$first, $last]),

@@ -13,6 +13,7 @@ import './styles/site.css'
 import './styles/reader.css'
 import './styles/series.css'
 import './styles/community.css'
+import './styles/home.css'
 import './styles/console.css'
 
 const review = document.getElementById('review-reader')

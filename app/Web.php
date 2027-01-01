@@ -126,13 +126,25 @@ final class Web
         $thread = null;
         $filters = [];
         $anchor = '';
+        $highlights = [];
         if ($home) {
             $category = Http::query('category', 32);
             $categories = $posts->categories();
-            $title = $category !== '' ? $category : $config['author'];
-            $filters = $category === '' ? [] : ['category'=>$category];
+            $feed = new HomeFeed($this->db);
+            $mixed = $config['homeMoments'] && isset($more['/moments']);
+            $type = $category!=='' ? 'posts' : ($mixed ? Http::query('type') : '');
+            if (!in_array($type,['posts','moments'],true)) {
+                $type = '';
+            }
+            $title = $category !== '' ? $category : (['posts'=>'文章','moments'=>'说说'][$type] ?? $config['author']);
+            $filters = $category!=='' ? ['category'=>$category] : ($type ? ['type'=>$type] : []);
             $anchor = '#posts';
-            $list = $posts->listing($page, $config['perPage'], $category, home: true);
+            $list = $mixed && $type!=='posts'
+                ? $feed->timeline($page,$config['perPage'],$type==='moments')
+                : $posts->listing($page,$config['perPage'],$category,home:true);
+            if ($page===1 && !$filters) {
+                $highlights = $feed->highlights($config);
+            }
         } elseif ($path === '/archives') {
             $view = 'archives';
             $list = $posts->listing($page, 60);
@@ -252,6 +264,7 @@ final class Web
         $frames = (new Library($this->db))->frames([
             $config['banner'],$config['nightBanner'],$article['cover'] ?? '',$entry['cover'] ?? '',$series['cover'] ?? '',
             ...array_column($list['items'] ?? [],'cover'),
+            ...array_column($highlights['pages'] ?? [],'cover'),...array_column($highlights['series'] ?? [],'cover'),
         ]);
         $title = $title . ' · ' . $config['name'];
         require dirname(__DIR__) . '/templates/site.php';

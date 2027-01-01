@@ -5,13 +5,16 @@ namespace Miao;
 
 final class Input
 {
-    public static function text(mixed $value, int $max, string $label, bool $required = false): string
+    public static function text(mixed $value, int $max, string $label, bool $required = false, bool $trim = true): string
     {
         if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value)) {
             throw new Problem("{$label}的格式不正确。");
         }
-        $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
-        if ($required && $value === '') {
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
+        if ($trim) {
+            $value = trim($value);
+        }
+        if ($required && trim($value) === '') {
             throw new Problem("请填写{$label}。");
         }
         if (mb_strlen($value) > $max) {

@@ -15,6 +15,10 @@ final class Site
         'comments' => true,
         'guestbook' => true,
         'perPage' => 9,
+        'homeMoments' => true,
+        'homePages' => true,
+        'homeSeries' => true,
+        'homeFiles' => true,
         'analytics' => false,
         'notice' => '',
         'noticeLink' => '',
@@ -97,7 +101,7 @@ final class Site
         ] as $name => [$max, $label]) {
             $config[$name] = Input::text($data[$name] ?? '', $max, $label, in_array($name, ['name','author'], true));
         }
-        foreach (['comments', 'guestbook'] as $key) {
+        foreach (['comments','guestbook','homeMoments','homePages','homeSeries','homeFiles'] as $key) {
             $config[$key] = (bool)($data[$key] ?? true);
         }
         $config['analytics'] = $data['analytics'] === true;

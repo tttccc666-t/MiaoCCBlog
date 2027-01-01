@@ -85,6 +85,8 @@ final class Library
             '历史版本'=>"SELECT 1 FROM post_versions WHERE instr(snapshot,?) LIMIT 1",
             '自动暂存'=>"SELECT 1 FROM work_copies WHERE instr(snapshot,?) LIMIT 1",
             '动态或独立页面'=>"SELECT 1 FROM entries WHERE instr(body||cover||cards,?) LIMIT 1",
+            '说说或页面历史版本'=>"SELECT 1 FROM entry_versions WHERE instr(snapshot,?) LIMIT 1",
+            '说说或页面暂存'=>"SELECT 1 FROM entry_copies WHERE instr(snapshot,?) LIMIT 1",
             '专栏或专栏回收站'=>"SELECT 1 FROM series WHERE instr(cover,?) LIMIT 1",
         ] as $name=>$sql) {
             if ($this->db->value($sql, [$key])) {

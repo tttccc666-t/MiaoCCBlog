@@ -129,6 +129,25 @@ CREATE INDEX IF NOT EXISTS entries_active ON entries(kind,deleted_at,published_a
 CREATE VIEW IF NOT EXISTS public_entries AS
     SELECT * FROM entries WHERE deleted_at IS NULL AND published_at <= CAST(strftime('%s','now') AS INTEGER);
 
+-- A private working copy never changes the public row or its publication time.
+CREATE TABLE IF NOT EXISTS entry_versions (
+    entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    saved_at INTEGER NOT NULL,
+    snapshot TEXT NOT NULL,
+    PRIMARY KEY(entry_id,revision)
+);
+CREATE TABLE IF NOT EXISTS entry_copies (
+    token TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK(kind IN ('moment','page')),
+    entry_id INTEGER REFERENCES entries(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    saved_at INTEGER NOT NULL,
+    snapshot TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS copies_by_entry ON entry_copies(kind,entry_id,saved_at DESC);
+
 CREATE TABLE IF NOT EXISTS daily_views (
     day TEXT NOT NULL,
     section TEXT NOT NULL,

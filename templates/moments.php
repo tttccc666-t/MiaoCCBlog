@@ -17,10 +17,7 @@
                 </div>
             </header>
             <div class="prose">
-                <?php // Scope Markdown footnotes and headings to one item in a timeline.
-                    $fragment = Markdown::html($moment['body']);
-                    echo preg_replace('/ (id="|href="#)(content-|fn:|fnref:)/', ' $1moment-' . $moment['id'] . '-$2', $fragment);
-                ?>
+                <?= Markdown::moment($moment['body'],$moment['id']) ?>
                 <?php if ($moment['cover']): ?><img loading="lazy" src="<?= h($moment['cover']) ?>" alt="说说配图"><?php endif ?>
             </div>
         </article>

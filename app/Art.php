@@ -9,7 +9,7 @@ final class Art
     public const WORKS = [
         'day' => ['116754015', 'にゃん', '奏音', 'vertical', '日间首页'],
         'night' => ['102066162', 'ネオン', '空豆ぴくと', 'vertical', '夜间首页'],
-        'rest' => ['127521407', 'みくにゃん', 'Meloha', 'horizontal', '空白页'],
+        'rest' => ['127521407', 'みくにゃん', 'Meloha', 'horizontal', '空白页与首页短说说'],
         'avatar' => ['146010626', '野良猫が来た！', 'りょくちゃゆ', 'vertical', '站点图标'],
     ];
 

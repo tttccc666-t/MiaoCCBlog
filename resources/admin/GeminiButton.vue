@@ -51,7 +51,7 @@ defineExpose({open})
 <template>
   <span class="gemini-tools">
     <button type="button" class="gemini-open" aria-haspopup="dialog" :disabled="disabled"
-      :title="kind==='post'?'Gemini 协作 · Alt + G':undefined" @mousedown.prevent @click="open">
+      :title="['post','page','moment'].includes(kind)?'Gemini 协作 · Alt + G':undefined" @mousedown.prevent @click="open">
       <Sparkles/>{{ label || 'Gemini' }}
     </button>
     <button v-if="canUndo" type="button" class="icon-btn" aria-label="撤销 Gemini 修改" title="撤销 Gemini 修改" :disabled="disabled" @click="undo"><Undo2/></button>

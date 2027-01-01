@@ -23,10 +23,70 @@ final class PublicationCheck
 
     public function __construct(private readonly Database $db, private readonly Site $site) {}
 
-    public function inspect(array $input): array
+    private function reset(): void
     {
         $this->total = 0;
         $this->issues = $this->anchors = $this->checked = [];
+    }
+
+    public function inspectEntry(array $input): array
+    {
+        $this->reset();
+        $kind = $input['kind'] ?? '';
+        if (!in_array($kind,['page','moment'],true)) {
+            throw new Problem('内容类型不正确。');
+        }
+        $page = $kind==='page';
+        $body = $input['body'] ?? '';
+        $filled = Input::text($body,$page ? 100000 : 5000,'正文')!=='';
+        $cover = Input::text($input['cover'] ?? '',1000,'图片地址');
+        $cards = $page ? ($input['cards'] ?? []) : [];
+        if (!is_array($cards) || !array_is_list($cards) || count($cards)>80) {
+            throw new Problem('链接卡片列表无效。');
+        }
+        if ($page) {
+            $id = (int)($input['id'] ?? 0);
+            $slug = Input::text($input['slug'] ?? '',80,'页面地址');
+            if (Input::text($input['title'] ?? '',40,'页面标题')==='') {
+                $this->issue('title','请填写页面标题。');
+            }
+            if (!preg_match('/^[\p{L}\p{N}][\p{L}\p{N}_-]*$/uD',$slug)) {
+                $this->issue('slug','请填写页面地址，以文字或数字开头，可使用短横线和下划线。');
+            } elseif ($this->db->value("SELECT 1 FROM entries WHERE kind='page' AND slug=? AND id<>?",[$slug,$id])) {
+                $this->issue('slug','地址已被使用，请检查现有页面和回收站。');
+            }
+        }
+        if (!$filled && !$cards && $cover==='') {
+            $this->issue('body',$page ? '请填写正文，或添加图片和链接卡片。' : '请填写说说正文或添加配图。');
+        }
+        if ($cover!=='' && !$this->hasImage($cover)) {
+            $this->issue('cover','配图或横幅在本站图片库中不可用，请重新选择。');
+        }
+        $seen = [];
+        foreach ($cards as $i=>$card) {
+            try {
+                Input::text($card['title'] ?? '',60,'卡片名称',true);
+                $url = Input::url($card['url'] ?? '');
+                if ($warning=$this->destination($url,false)) {
+                    $this->issue('card',$warning,$i+1);
+                } elseif (isset($seen[$url])) {
+                    $this->issue('card','网址与第 '.$seen[$url].' 张卡片重复。',$i+1);
+                }
+                $seen[$url] = $i+1;
+                $icon = Input::text($card['image'] ?? '',1000,'卡片图标');
+                if ($icon!=='' && !$this->hasImage($icon)) {
+                    $this->issue('card','卡片图标不存在，请重新选择。',$i+1);
+                }
+            } catch (Problem $problem) {
+                $this->issue('card',$problem->getMessage(),$i+1);
+            }
+        }
+        return $this->checkBody($body) + ['cards'=>count($cards)];
+    }
+
+    public function inspect(array $input): array
+    {
+        $this->reset();
         $id = is_int($input['id'] ?? null) ? $input['id'] : 0;
         $title = Input::text($input['title'] ?? '',150,'标题');
         $slug = Input::text($input['slug'] ?? '',100,'文章地址');
@@ -56,6 +116,11 @@ final class PublicationCheck
             $this->issue('cover','封面在本站图片库中不可用，请重新选择。');
         }
 
+        return $this->checkBody($body);
+    }
+
+    private function checkBody(string $body): array
+    {
         $body = str_replace(["\r\n","\r"],"\n",$body);
         $lines = explode("\n",$body);
         $doc = Markdown::document($body);
@@ -111,7 +176,7 @@ final class PublicationCheck
                 $level = $node->getLevel();
                 $this->anchors[$node->data->get('attributes/id','')] = true;
                 if ($level===1) {
-                    $this->issue('body','页面已有文章标题，正文可以从二级标题开始。',$node->getStartLine() ?? 1);
+                    $this->issue('body','页面已有主标题，正文可以从二级标题开始。',$node->getStartLine() ?? 1);
                 } elseif ($level>$previous+1) {
                     $this->issue('body',"标题从 H{$previous} 跳到了 H{$level}，请核对层级。",$node->getStartLine() ?? 1);
                 }

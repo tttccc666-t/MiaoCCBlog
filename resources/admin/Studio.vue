@@ -23,6 +23,9 @@ const panels = {images: MediaManager, messages: Messages, settings: Settings, li
   gemini:defineAsyncComponent(()=>import('./GeminiSettings.vue'))}
 const ready = computed(() => state.authenticated && !state.mustChange)
 const route = ref(location.hash.slice(1) || 'overview')
+// Only actual navigation starts a new editor. Assigning a saved ID with
+// replaceState must keep the textarea, selection and undo history alive.
+const entryRoute=ref(route.value)
 const editor = computed(() => route.value.match(/^(new|edit\/(\d+))(?:\/recover\/([a-f0-9]{32})|\/series\/([1-9]\d*))?$/))
 const current = computed(() => sections.find(tab=>tab.key===(editor.value?'posts':route.value.split('/')[0])) || sections[0])
 const target = computed(()=>route.value.split('/')[1])
@@ -73,13 +76,13 @@ function navigate() {
     return
   }
   route.value = next
+  entryRoute.value=next
   window.scrollTo(0,0)
   void play('tap')
   nextTick(()=>main.value?.focus({preventScroll:true}))
 }
 function recovered() {
-  if (!editor.value) return
-  route.value = editor.value[1]
+  route.value = route.value.replace(/\/recover\/[a-f0-9]{32}$/,'')
   history.replaceState(null, '', '#' + route.value)
 }
 function created(id:number,base='edit') {
@@ -167,7 +170,8 @@ onUnmounted(() => {
       <Editor v-if="editor" @created="created" @recovered="recovered" :id="Number(editor[2]) || undefined" :recover="editor[3]" :initial-series="Number(editor[4]) || undefined"/>
       <ManagePosts v-else-if="current.key==='posts'" :initial-filter="target"/>
       <SeriesManager v-else-if="current.key==='series'" :key="route" :target="target" @created="created($event,'series')"/>
-      <EntryManager v-else-if="current.key==='moments' || current.key==='pages'" :key="route" :kind="current.key==='moments'?'moment':'page'" :target="target" @created="created($event,current.key)"/>
+      <EntryManager v-else-if="current.key==='moments' || current.key==='pages'" :key="entryRoute" :kind="current.key==='moments'?'moment':'page'" :target="target"
+        :recover="route.match(/\/recover\/([a-f0-9]{32})$/)?.[1]" @recovered="recovered" @created="created($event,current.key)"/>
       <Dashboard v-else-if="current.key==='overview'" @sound="feedback?.open()"/>
       <component v-else :is="panels[current.key]" :key="route"/>
     </main>

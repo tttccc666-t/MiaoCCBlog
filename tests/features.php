@@ -221,7 +221,8 @@ try {
     $auth = new Auth($db,$site);
     $auth->start();
     $studio = new Studio($db,$site,$auth,$posts,new Discussion($db,$site));
-    foreach (['overview','lookup','entries','entry','images','image-usage','versions','snapshot','copies','recover'] as $endpoint) {
+    foreach (['overview','lookup','entries','entry','entry-versions','entry-copies','entry-snapshot',
+        'images','image-usage','versions','snapshot','copies','recover'] as $endpoint) {
         rejects(fn()=>$studio->api($endpoint,'GET'),401);
     }
     $shortcut = new StudioBookmark($db,$site);

@@ -13,6 +13,7 @@ function sprite() {
     'CalendarDays', 'Clock3', 'CornerDownRight', 'Tag', 'Tags', 'Folder', 'ChevronLeft',
     'ChevronRight', 'Pin', 'Heart', 'MessageCircle', 'Link2', 'Archive', 'UserRound',
     'ChevronDown', 'Megaphone', 'CircleX', 'Copy', 'MessagesSquare', 'ExternalLink', 'Music2', 'Ellipsis', 'Calendar', 'ArrowLeft',
+    'PanelsTopLeft', 'LibraryBig', 'FolderSync', 'FileText', 'Radio', 'MessageSquareText',
   ]
   const social = ['bilibili', 'github', 'afdian', 'telegram', 'youtube', 'x', 'sinaweibo', 'zhihu',
     'discord', 'mastodon', 'tiktok', 'instagram']

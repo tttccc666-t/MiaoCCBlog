@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
 import { ArrowRight, ArrowUpRight, Bookmark, ChevronRight, FileText, FilePenLine, Heart, MessagesSquare, Image,
-  Plus, History, Send, PanelTop, Pencil, Inbox, Volume2, VolumeX, Sun, Moon } from '@lucide/vue'
+  CalendarClock, Plus, History, Send, PanelTop, Pencil, Inbox, Volume2, VolumeX, Sun, Moon } from '@lucide/vue'
+import type { EntryCopy, EntryKind } from './entries'
 import { state, api, report, dateText, humanSize, articleUrl, pendingUpload, rememberEntry, updatingBookmark, type WorkCopy } from './state'
 import { night, toggleTheme } from './navigation'
 import { preferences, play } from '../feedback'
@@ -9,12 +10,26 @@ import VisitsChart from './Visits.vue'
 import { formatCount as fmt, type Visits } from './visits'
 
 defineEmits<{sound:[]}>()
-type Recent = {id:number;title:string;status:string;updated_at:number;published_at:number|null}
+type Recent = {id:number;kind?:EntryKind;title:string;status:string;updated_at:number;published_at:number|null}
 type Overview = Visits & {
   published:number;characters:number;drafts:number;scheduled:number;images:number;bytes:number;likes:number;messages:number;pending:number
   recent:Recent[];copies:WorkCopy[];popular:{title:string;slug:string;views:number}[]
+  recentEntries:Recent[];entryCopies:(EntryCopy & {kind:EntryKind})[]
+  upcoming:{kind:EntryKind|'post';id:number;title:string;published_at:number}[]
 }
 const overview = ref<Overview>()
+const names={page:'页面',moment:'说说',post:'文章'}
+function editor(kind:EntryKind|'post'='post',id:number|null) {
+  return kind==='post'?(id?'#edit/'+id:'#new'):(kind==='page'?'#pages/':'#moments/')+(id||'new')
+}
+const recent=computed(()=>[...overview.value?.recent||[],...overview.value?.recentEntries||[]]
+  .sort((a,b)=>b.updated_at-a.updated_at).slice(0,5))
+const allCopies=ref(false)
+const copies=computed(()=>[...overview.value?.copies||[],...overview.value?.entryCopies||[]].map(item=>{
+  const kind='kind' in item?item.kind:'post'
+  const href=editor(kind,'entry_id' in item?item.entry_id:item.post_id)+'/recover/'+item.token
+  return {...item,href,type:names[kind]}
+}).sort((a,b)=>b.saved_at-a.saved_at))
 const Diagnostics = defineAsyncComponent(()=>import('./Diagnostics.vue'))
 const inspecting = ref(false)
 const busy = ref(false)
@@ -79,12 +94,12 @@ onBeforeUnmount(()=>controller.abort())
     </section>
     <section class="panel recently">
       <div class="between"><h2>最近编辑</h2><a class="subtle" href="#posts">全部文章 <ArrowRight/></a></div>
-      <div class="dash-empty" v-if="!overview.recent.length">
+      <div class="dash-empty" v-if="!recent.length">
         <FilePenLine/><h3>还没有文章</h3><a class="subtle" href="#new">写第一篇文章</a>
       </div>
-      <a v-for="post in overview.recent" :key="post.id" class="dash-row" :href="'#edit/'+post.id">
+      <a v-for="post in recent" :key="editor(post.kind,post.id)" class="dash-row" :href="editor(post.kind,post.id)">
         <span class="status" :class="{published:status(post)==='已发布',scheduled:status(post)==='定时'}">{{ status(post) }}</span>
-        <strong>{{ post.title }}</strong><small>{{ dateText(post.updated_at) }}</small><ArrowUpRight/>
+        <strong>{{ names[post.kind||'post'] }} · {{ post.title || '未命名' }}</strong><small>{{ dateText(post.updated_at) }}</small><ArrowUpRight/>
       </a>
     </section>
     <section class="panel health">
@@ -94,10 +109,18 @@ onBeforeUnmount(()=>controller.abort())
       <a class="dash-row" href="#settings"><strong>评论</strong><small class="status-dot" :class="{on:state.config.comments}">{{ state.config.comments?'已开启':'已关闭' }}</small></a>
       <a class="dash-row" href="#settings"><strong>留言板</strong><small class="status-dot" :class="{on:state.config.guestbook}">{{ state.config.guestbook?'已开启':'已关闭' }}</small></a>
     </section>
-    <section class="panel" v-if="overview.copies.length">
-      <h2><History/>自动暂存 <small>· {{ overview.copies.length }}</small></h2>
-      <a v-for="item in overview.copies" :key="item.token" class="dash-row" :href="(item.post_id?'#edit/'+item.post_id:'#new')+'/recover/'+item.token">
-        <strong>{{ item.title || '未命名文章' }}</strong><small>{{ dateText(item.saved_at) }}</small><ArrowRight/>
+    <section class="panel dash-copies" v-if="copies.length">
+      <div class="between"><h2><History/>自动暂存 <small>· {{ copies.length }}</small></h2>
+        <button v-if="copies.length>5" class="subtle" @click="allCopies=!allCopies">{{ allCopies?'收起':'展开全部' }}</button>
+      </div>
+      <a v-for="item in allCopies?copies:copies.slice(0,5)" :key="item.href" class="dash-row" :href="item.href">
+        <strong>{{ item.type }} · {{ item.title || '未命名' }}</strong><small>{{ dateText(item.saved_at) }}</small><ArrowRight/>
+      </a>
+    </section>
+    <section class="panel upcoming" v-if="overview.upcoming.length">
+      <h2><CalendarClock/>即将发布 <small>· 北京时间</small></h2>
+      <a v-for="item in overview.upcoming" :key="editor(item.kind,item.id)" class="dash-row" :href="editor(item.kind,item.id)">
+        <strong>{{ names[item.kind] }} · {{ item.title||'未命名' }}</strong><small>{{ dateText(item.published_at) }}</small><ArrowRight/>
       </a>
     </section>
     <section class="panel" v-if="state.config.analytics && overview.popular.length">

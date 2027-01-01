@@ -1,12 +1,12 @@
 import { onBeforeUnmount, ref, watch, type ComputedRef } from 'vue'
-import { api, type Post } from './state'
+import { api } from './state'
 import { errorMessage } from '../http'
 
 const sessionId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), v=>v.toString(16).padStart(2,'0')).join('')
 
 // Each editor has its own token. A manual save waits for the last write and
 // discards only its own copy in the same transaction as the published revision.
-export function useAutosave(read:()=>Post, fingerprint:()=>string, modified:ComputedRef<boolean>, saving:()=>boolean) {
+export function useAutosave(read:()=>object, fingerprint:()=>string, modified:ComputedRef<boolean>, saving:()=>boolean, prefix:''|'entry-'='') {
   const hint = ref('')
   const failed = ref(false)
   let token = sessionId()
@@ -42,11 +42,11 @@ export function useAutosave(read:()=>Post, fingerprint:()=>string, modified:Comp
     hint.value = '正在暂存…'
     try {
       if (key) {
-        pending = api('autosave',{...read(),token:active})
+        pending = api(prefix+'autosave',{...read(),token:active})
         await pending
         if (token===active) hint.value = '已暂存 · ' + new Date().toLocaleTimeString('zh-CN',{hour12:false})
       } else {
-        pending = api('discard',{token:active})
+        pending = api(prefix+'discard',{token:active})
         await pending
         if (token===active) hint.value = ''
       }

@@ -83,6 +83,12 @@ final class Markdown
         return self::converter()->convert($source)->getContent();
     }
 
+    /** Scope Markdown footnotes and headings to one item in either timeline. */
+    public static function moment(string $source, int $id): string
+    {
+        return preg_replace('/ (id="|href="#)(content-|fn:|fnref:)/', ' $1moment-' . $id . '-$2', self::html($source));
+    }
+
     /** Use the same parsed headings and IDs for the body and the table of contents. */
     public static function article(string $source): array
     {

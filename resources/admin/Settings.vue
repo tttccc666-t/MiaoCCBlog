@@ -67,8 +67,16 @@ async function save() {
           <label class="field">截止时间（北京时间）<input v-model="until" type="datetime-local"><small>留空则长期展示。读者可以关闭公告，内容更新后会再次显示。</small></label>
         </section>
         <section class="panel stack">
+          <h2>首页内容</h2>
+          <label class="field">每页动态数<input v-model.number="config.perPage" type="number" min="1" max="30" required></label>
+          <label class="toggle">在文章间显示说说<input type="checkbox" role="switch" v-model="config.homeMoments"></label>
+          <label class="toggle">展示独立页面和链接卡片<input type="checkbox" role="switch" v-model="config.homePages"></label>
+          <label class="toggle">展示专栏<input type="checkbox" role="switch" v-model="config.homeSeries"></label>
+          <label class="toggle">展示公开文件分享<input type="checkbox" role="switch" v-model="config.homeFiles"></label>
+          <p class="muted">仅展示已公开的内容，空栏目自动隐藏。按导航顺序展示前四个页面，首个页面可展示前三张链接卡片。关闭展示不会撤下原内容。</p>
+        </section>
+        <section class="panel stack">
           <h2>阅读与互动</h2>
-          <label class="field">每页文章数<input v-model.number="config.perPage" type="number" min="1" max="30" required></label>
           <label class="toggle">启用文章评论<input type="checkbox" role="switch" v-model="config.comments"></label>
           <label class="toggle">启用留言板<input type="checkbox" role="switch" v-model="config.guestbook"></label>
           <label class="toggle">统计页面浏览量<input type="checkbox" role="switch" v-model="config.analytics"></label>
