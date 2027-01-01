@@ -21,6 +21,8 @@
 .visit-totals>div+div {border-left:1px solid var(--line)}
 .visit-totals h3,.visit-totals span {color:var(--muted);display:flex;align-items:center;gap:7px}
 .visit-totals h3 {font-size:15px;font-weight:550}
+.frequency-button {font-size:12px;line-height:1.65;white-space:nowrap;color:var(--accent);background:var(--wash);padding:2px 6px;margin-block:-2px;border-radius:5px}
+.frequency-button:hover {text-decoration:underline;text-underline-offset:2px}
 .visit-totals span {font-size:13px}
 .visit-totals strong {font-size:clamp(27px,2.35vw,40px);letter-spacing:-.025em;display:block;line-height:1.16;margin:8px 0;overflow-wrap:anywhere}
 .live-dot {display:inline-block;flex:none;width:7px;height:7px;background:var(--aqua);border-radius:50%;box-shadow:0 0 0 4px var(--wash)}
@@ -51,16 +53,19 @@
 }
 .area-head,.area-list li {grid-template-columns:minmax(0,1fr) 76px 70px 54px;gap:6px}
 .area-head,.rank-head {font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);padding:12px 0 7px;margin-bottom:5px}
-.area-head span:first-child,.rank-head span:first-child,.area-list li>span:first-child,.rank-list li>span:first-child {text-align:left}
+.area-head span:first-child,.rank-head span:first-child,.area-list li>button,.rank-list li>span:first-child {text-align:left}
 .area-head button {text-align:right;min-height:26px}
 .area-head button[aria-pressed=true] {color:var(--accent);font-weight:600}
 .area-head svg {vertical-align:-3px;width:14px;height:14px}
 .area-list li,.rank-list li {min-height:40px;line-height:1.4}
 .area-list .traffic-caption {display:block;text-align:center}
 .area-list li>span:last-child,.rank-list li>span:last-child {color:var(--muted);font-size:13px}
-.area-list li>span:first-child,.rank-list li>span:first-child {
+.area-list li>button,.rank-list li>span:first-child {
   position:relative;display:flex;align-items:center;isolation:isolate;padding:6px 9px;min-height:31px;min-width:0;font-weight:500
 }
+.area-list li>button {gap:5px;min-height:35px}
+.area-list li>button svg {width:14px;height:14px;color:var(--muted);flex:none}
+.area-list li>button:hover,.area-list li>button:hover svg {color:var(--accent)}
 .area-list strong,.rank-list strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
 .area-list i,.rank-list i {position:absolute;inset:0 auto 0 0;border-radius:5px;z-index:-1;background:var(--wash);min-width:2px;transition:width .25s}
 .area-list :nth-child(n+2) i,.rank-list :nth-child(n+2) i {background:color-mix(in srgb,var(--wash) 64%,var(--paper))}
@@ -102,6 +107,26 @@
 .traffic-dialog .stack {gap:14px}
 .traffic-dialog .export-option {display:flex;align-items:center;gap:11px;cursor:pointer;min-height:28px}
 .traffic-dialog input[type=radio] {accent-color:var(--accent);width:18px;height:18px}
+.studio-modal.frequency-dialog {width:min(510px,94vw);font-variant-numeric:tabular-nums}
+.frequency-intro {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+.frequency-intro h3 {font-size:18px;overflow-wrap:anywhere}
+.frequency-intro span,.frequency-summary dt {font-size:13px;color:var(--muted)}
+.frequency-summary {margin:16px 0 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.frequency-summary div {background:var(--soft);padding:12px;border-radius:8px;min-width:0}
+.frequency-summary dd {font-size:22px;font-weight:650;line-height:1.45;margin:0;overflow-wrap:anywhere}
+.frequency-dialog .segmented button {flex:1;min-height:34px;padding-inline:6px}
+.frequency-note {font-size:14px;color:var(--copy);margin:14px 0 10px}
+.frequency-note strong {color:var(--accent)}
+.frequency-dialog table {width:100%;text-align:right;font-size:14px;line-height:1.45;border-collapse:collapse}
+.frequency-dialog th {font-weight:500}
+.frequency-dialog th:first-child {text-align:left;width:54%}
+.frequency-dialog thead {color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.frequency-dialog thead th {padding-bottom:5px}
+.frequency-dialog tbody th,.frequency-dialog td {padding:3px 0}
+.frequency-dialog tbody tr:first-child th,.frequency-dialog tbody tr:first-child td {padding-top:8px}
+.frequency-dialog tbody span {position:relative;isolation:isolate;display:block;padding:5px 8px}
+.frequency-dialog tbody i {position:absolute;inset:0 auto 0 0;z-index:-1;min-width:2px;background:var(--wash);border-radius:4px}
+.frequency-dialog td:last-child {color:var(--muted)}
 @media(max-width:1280px){
   .visit-totals>div {padding-inline:16px}
   .visit-totals h3 {font-size:14px}
@@ -140,7 +165,11 @@
   .area-head,.area-list li {grid-template-columns:minmax(0,1fr) 65px 56px 47px;gap:5px}
   .rank-head,.rank-list li {grid-template-columns:minmax(0,1fr) 57px 48px;gap:7px}
   .area-list li,.rank-list li {font-size:13px}
-  .area-list li>span:first-child,.rank-list li>span:first-child {padding-inline:6px}
+  .area-list li>button,.rank-list li>span:first-child {padding-inline:6px}
+  .area-list li>button {gap:1px}
+  .frequency-summary div {padding:8px}
+  .frequency-summary dt {font-size:12px}
+  .frequency-summary dd {font-size:19px}
   .heatmap {gap:3px;grid-template-columns:32px repeat(24,minmax(0,1fr))}
   .heatmap button {min-height:22px;border-radius:2px}
   .heatmap span,.heat-scale {font-size:12px}
@@ -160,6 +189,12 @@
   .heatmap {gap:2px}
 }
 @media(max-width:359px){
+  .area-list li>button svg {display:none}
+  .frequency-summary {gap:5px}
+  .frequency-summary div {padding:7px 4px}
+  .frequency-summary dt {font-size:11px}
+  .frequency-dialog table {font-size:13px}
+  .frequency-dialog thead {font-size:12px}
   .traffic-top .button svg {display:none}
   .area-panel .segmented {flex:1}
   .area-panel .segmented button {flex:1}

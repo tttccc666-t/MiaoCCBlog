@@ -119,7 +119,10 @@ try {
     trafficCheck($count()===6 && array_sum($report['days'])===6 && $report['samples'][$today]===5,'Separate basic and extended counts');
     trafficCheck($report['dailyIps'][$today]===3 && $report['dailyIps'][$yesterday]===1,'Normalize v4-mapped and expanded v6 addresses');
     trafficCheck($report['ips']===3 && $report['active']===3 && $report['singles']===1 && $report['returning']===1,'Exact window totals');
-    trafficCheck(in_array(['country'=>'CN','region'=>'上海','ips'=>1,'views'=>3],$report['areas'],true),'Most recent region is used once');
+    trafficCheck(in_array(['country'=>'CN','region'=>'上海','ips'=>1,'views'=>3,
+        'hits'=>[0,0,1,0,0,0,0],'days'=>[0,1,0,0,0,0,0]],$report['areas'],true),'Most recent region is used once');
+    trafficCheck(!array_filter($report['areas'],fn($row)=>array_sum($row['hits'])!==$row['ips'] || array_sum($row['days'])!==$row['ips']),
+        'Each visitor lands in one bucket per measure');
     trafficCheck(array_sum(array_column($report['areas'],'ips'))===$report['ips'],'Regions reconcile with distinct counts');
     trafficCheck($traffic->report(1,$yesterday,$yesterday)['areas'][0]['region']==='北京','Historical custom range isolated');
     trafficCheck($overview->data(7)['ips']===$report['ips'],'Overview and detailed report agree');
@@ -165,6 +168,20 @@ try {
     $addresses->clear(['confirm'=>'clear-audience']);
     $cleared=$traffic->report(7);
     trafficCheck($count()===10 && !$cleared['ips'] && !$cleared['areas'] && !$cleared['breakdowns'] && !$cleared['active'],'Clear just extended data');
+    $db->write(function () use ($db,$now) {
+        foreach ([1,2,3,5,6,10,11,20,21,50,51,90] as $days) {
+            for ($day=0;$day<$days;$day++) {
+                $db->run("INSERT INTO daily_addresses(day,token,country,region,views,last_seen) VALUES(?,?,'CN','上海',1,?)",
+                    [date('Y-m-d',$now-86400*$day),'sample-'.$days,$now-86400*$day]);
+            }
+        }
+    });
+    $history=$traffic->report(90);
+    trafficCheck($history['bands']===[1,2,3,6,11,21,51] && $history['areas'][0]['hits']===[1,1,2,2,2,2,2],'Frequency group boundaries');
+    trafficCheck($history['areas'][0]['days']===$history['areas'][0]['hits'] && $history['returning']===11,'Visiting day boundaries');
+    $recent=$traffic->report(1);
+    trafficCheck($recent['areas'][0]['days']===[12,0,0,0,0,0,0] && $recent['singles']===12 && !$recent['returning'],'Short interval recomputes frequency');
+    $addresses->clear(['confirm'=>'clear-audience']);
     file_put_contents($key,'short');
     $overview->view($event,true);
     trafficCheck($count()===11 && !$traffic->report(7)['ips'] && file_get_contents($key)==='short','Invalid key never replaced, basic counts continue');

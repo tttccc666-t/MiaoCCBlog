@@ -6,6 +6,9 @@ namespace Miao;
 /** All report endpoints are administrator-only. Only aggregate rows leave this class. */
 final class Traffic
 {
+    // Inclusive lower endpoints for both page counts and distinct visiting days.
+    private const BANDS = [1,2,3,6,11,21,51];
+
     public function __construct(private readonly Database $db) {}
 
     public function period(int $last, int $range): array
@@ -77,6 +80,35 @@ final class Traffic
         return $result;
     }
 
+    /** Count each address once in its latest known area. All buckets are computed
+     * in one pass, without fetching a list of individual visitors into PHP. */
+    private function areas(string $from, string $to): array
+    {
+        $columns = [];
+        foreach (['hits','days'] as $field) {
+            foreach (self::BANDS as $i=>$min) {
+                $next = self::BANDS[$i+1] ?? null;
+                $upper = $next ? " AND v.$field<$next" : '';
+                $columns[] = "sum(v.$field>=$min$upper) AS $field$i";
+            }
+        }
+        $areas = $this->db->rows("WITH visitors AS (
+            SELECT token,max(day) AS last,sum(views) AS hits,count(*) AS days
+            FROM daily_addresses WHERE day BETWEEN ? AND ? GROUP BY token
+        ) SELECT a.country,a.region,count(*) AS ips,sum(v.hits) AS views,".implode(',',$columns)."
+            FROM visitors v JOIN daily_addresses a ON a.day=v.last AND a.token=v.token
+            GROUP BY a.country,a.region ORDER BY ips DESC,views DESC,a.country,a.region",[$from,$to]);
+        foreach ($areas as &$area) {
+            foreach (['hits','days'] as $field) {
+                foreach (self::BANDS as $i=>$_) {
+                    $area[$field][] = $area[$field.$i];
+                    unset($area[$field.$i]);
+                }
+            }
+        }
+        return $areas;
+    }
+
     public function report(int $range, string $from = '', string $to = ''): array
     {
         $now = time();
@@ -103,21 +135,13 @@ final class Traffic
             $period = $this->period($end,$range);
             $from = $period['from'];
             $to = $period['to'];
-            // Count each token exactly once in the range, attributing all its hits to its most
-            // recent location if a monthly database update changed the region in between.
-            $areas = $this->db->rows("WITH visitors AS (
-                SELECT token,max(day) AS last,sum(views) AS hits,count(*) AS days
-                FROM daily_addresses WHERE day BETWEEN ? AND ? GROUP BY token
-            ) SELECT a.country,a.region,count(*) AS ips,sum(v.hits) AS views,
-                sum(v.hits=1) AS singles,sum(v.days>1) AS returning
-                FROM visitors v JOIN daily_addresses a ON a.day=v.last AND a.token=v.token
-                GROUP BY a.country,a.region ORDER BY ips DESC,views DESC,a.country,a.region",[$from,$to]);
-            $singles = array_sum(array_column($areas,'singles'));
-            $returning = array_sum(array_column($areas,'returning'));
-            foreach ($areas as &$area) {
-                unset($area['singles'],$area['returning']);
+            $bands = self::BANDS;
+            $areas = $this->areas($from,$to);
+            $singles = $returning = 0;
+            foreach ($areas as $area) {
+                $singles += $area['hits'][0];
+                $returning += $area['ips']-$area['days'][0];
             }
-            unset($area);
             $breakdowns = [];
             foreach ($this->db->rows("SELECT dimension,bucket,sum(views) AS views FROM daily_breakdowns
                 WHERE day BETWEEN ? AND ? AND dimension<>'hour' GROUP BY dimension,bucket ORDER BY views DESC,bucket",[$from,$to]) as $row) {
@@ -128,7 +152,7 @@ final class Traffic
                 WHERE day BETWEEN ? AND ? AND dimension='hour' GROUP BY week,bucket",[$from,$to]) as $item) {
                 $hours[((int)$item['week']+6)%7][(int)$item['bucket']] = $item['views'];
             }
-            $result = $period + $this->active($now) + compact('areas','breakdowns','hours','singles','returning','min','today') + [
+            $result = $period + $this->active($now) + compact('areas','bands','breakdowns','hours','singles','returning','min','today') + [
                 'pages'=>$this->pages($from,$to),
                 'earliest'=>$this->db->value('SELECT min(day) FROM daily_addresses'),
                 'geo'=>(new GeoDatabase($this->db))->status(),

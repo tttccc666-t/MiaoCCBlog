@@ -1,11 +1,13 @@
 import {columns,visitsCSV,type Visits} from './visits'
 
 export type GeoStatus={present:boolean;version:string|null;supported:boolean}
-export type Area={country:string;region:string;ips:number;views:number}
+type Counts={ips:number;views:number;hits:number[];days:number[]}
+export type Area=Counts & {country:string;region:string}
+export type Frequency=Counts & {name:string}
 type Dimension='browser'|'channel'|'device'|'os'|'protocol'
 export type Report=Visits & {
   active:number;now:number;earliest:string|null;singles:number;returning:number
-  min:string;today:string;geo:GeoStatus;areas:Area[];hours:number[][]
+  min:string;today:string;geo:GeoStatus;areas:Area[];bands:number[];hours:number[][]
   breakdowns:Partial<Record<Dimension,{key:string;views:number}[]>>
   pages:{title:string;section:string;views:number;path:string}[]
 }
@@ -33,13 +35,32 @@ export function country(code:string) {
   if (code==='ZZ') return '属地未知'
   return regionNames?.of(code)||code
 }
+function addCounts(total:Counts,row:Counts) {
+  total.ips+=row.ips
+  total.views+=row.views
+  row.hits.forEach((count,i)=>total.hits[i]+=count)
+  row.days.forEach((count,i)=>total.days[i]+=count)
+}
+export function allAreas(data:Report):Frequency {
+  const total={name:'全站',ips:0,views:0,hits:data.bands.map(()=>0),days:data.bands.map(()=>0)}
+  for (const area of data.areas) addCounts(total,area)
+  return total
+}
+export function frequencies(data:Report,item:Counts,measure:'hits'|'days') {
+  const limit=measure==='days'?data.range:Infinity
+  return data.bands.filter(min=>min<=limit).map((min,i)=>{
+    const last=Math.min(limit,(data.bands[i+1]??Infinity)-1)
+    const label=min===last?String(min):!Number.isFinite(last)?'≥ '+min:min+'–'+last
+    return {name:label+(measure==='days'?' 天':' 次'),ips:item[measure][i]}
+  })
+}
 export function groups(areas:Area[],regions:boolean) {
   const rows=new Map<string,Area>()
   for (const row of areas) {
     const key=row.country+'/'+(regions?row.region:'')
     const item=rows.get(key)
-    if (item) {item.ips+=row.ips;item.views+=row.views}
-    else rows.set(key,{...row,region:regions?row.region:''})
+    if (item) addCounts(item,row)
+    else rows.set(key,{...row,region:regions?row.region:'',hits:[...row.hits],days:[...row.days]})
   }
   return Array.from(rows.values())
 }
@@ -57,7 +78,8 @@ export function ranking(data:Report,category:Category):Row[] {
 }
 export const weekdays=['周一','周二','周三','周四','周五','周六','周日']
 export const exportsList={
-  days:'每日浏览量与独立 IP',areas:'国家和地区、省级属地',pages:'热门页面与栏目',devices:'来源、设备、浏览器、系统和网络',hours:'星期与小时分布',
+  days:'每日浏览量与独立 IP',areas:'国家和地区、省级属地',frequency:'独立 IP 访问频次与到访天数',
+  pages:'热门页面与栏目',devices:'来源、设备、浏览器、系统和网络',hours:'星期与小时分布',
 }
 export type ExportKind=keyof typeof exportsList
 
@@ -72,8 +94,23 @@ function csv(rows:(number|string)[][]) {
 }
 export function reportCSV(data:Report,kind:ExportKind) {
   if (kind==='days') return visitsCSV(data)
-  if (kind==='areas') return csv([['国家或地区','省级属地','区间独立 IP','浏览量','数据来源'],
-    ...data.areas.map(item=>[country(item.country),item.region,item.ips,item.views,'IP Geolocation by DB-IP (https://db-ip.com)'])])
+  const credit='IP Geolocation by DB-IP (https://db-ip.com)'
+  if (kind==='areas') return csv([['国家或地区','省级属地','区间独立 IP','浏览量','仅浏览一次的 IP','跨日回访 IP','数据来源'],
+    ...data.areas.map(item=>[country(item.country),item.region,item.ips,item.views,item.hits[0],item.ips-item.days[0],credit])])
+  if (kind==='frequency') {
+    const rows:(string|number)[][]=[['统计范围','国家或地区','省级属地','分类','分组','独立 IP','独立 IP 占比','数据来源']]
+    function add(item:Counts,scope:string,place='',region='') {
+      for (const measure of ['hits','days'] as const) {
+        for (const row of frequencies(data,item,measure)) {
+          rows.push([scope,place,region,measure==='hits'?'浏览次数':'到访天数',row.name,row.ips,percent(row.ips,item.ips),place?credit:''])
+        }
+      }
+    }
+    add(allAreas(data),'全站')
+    for (const area of groups(data.areas,false)) add(area,'国家或地区',country(area.country))
+    for (const area of data.areas) add(area,'省级',country(area.country),area.region)
+    return csv(rows)
+  }
   if (kind==='hours') return csv([['星期（北京时间）',...Array.from({length:24},(_,i)=>i+' 时')],
     ...data.hours.map((row,i)=>[weekdays[i],...row])])
   const categories:Category[]=kind==='pages'?['page','section']:['channel','device','browser','os','protocol']

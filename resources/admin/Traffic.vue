@@ -10,6 +10,7 @@ import VisitPlot from './VisitPlot.vue'
 import TrafficRank from './TrafficRank.vue'
 import TrafficHeat from './TrafficHeat.vue'
 import TrafficAreas from './TrafficAreas.vue'
+import TrafficFrequency from './TrafficFrequency.vue'
 import '../styles/traffic.css'
 
 const data=ref<Report>()
@@ -22,6 +23,7 @@ const to=ref('')
 const custom=ref(false)
 const dialog=ref<HTMLDialogElement>()
 const exporter=ref<HTMLDialogElement>()
+const frequency=ref<InstanceType<typeof TrafficFrequency>>()
 const settings=ref<HTMLDetailsElement>()
 const preference=ref<HTMLLabelElement>()
 watch(preference,(el,_,cleanup)=>{if (el) cleanup(bindPreference(el))},{flush:'post'})
@@ -169,7 +171,10 @@ onBeforeUnmount(()=>{
     </div>
     <section class="panel visit-totals" aria-label="访问概况">
       <div><h3>浏览量</h3><strong>{{ fmt(total) }}</strong><span :title="'上期 '+fmt(data.previous)+' 次浏览'">{{ difference }}</span></div>
-      <div><h3>独立 IP</h3><strong>{{ data.ips?fmt(data.ips):'—' }}</strong><span>{{ data.ips?'平均 '+(recorded/data.ips).toFixed(2)+' 次浏览':'暂无去重数据' }}</span></div>
+      <div>
+        <h3>独立 IP<button v-if="data.ips" class="frequency-button" aria-label="查看全站访问频次" aria-haspopup="dialog" @click="frequency?.open()">访问频次</button></h3>
+        <strong>{{ data.ips?fmt(data.ips):'—' }}</strong><span>{{ data.ips?'平均 '+(recorded/data.ips).toFixed(2)+' 次浏览':'暂无去重数据' }}</span>
+      </div>
       <div><h3>仅浏览一次</h3><strong>{{ data.ips?fmt(data.singles):'—' }}</strong><span>区间内只浏览 1 次的 IP</span></div>
       <div><h3>跨日回访 IP</h3><strong>{{ data.ips && data.range>1?fmt(data.returning):'—' }}</strong><span>至少有 2 天到访</span></div>
       <div><h3><i class="live-dot" v-if="collection && !liveFailed"></i>近 5 分钟活跃 IP</h3>
@@ -190,11 +195,12 @@ onBeforeUnmount(()=>{
         <p class="traffic-caption" v-else-if="total">同一 IP 在所选区间只计一次。多人可能共用 IP，同一人也可能更换 IP。</p>
         <p class="traffic-caption" v-else>这个时段还没有浏览记录。</p>
       </section>
-      <TrafficAreas :data="data"/>
+      <TrafficAreas :data="data" @frequency="frequency?.open($event)"/>
       <TrafficRank :data="data" title="访问排行" :categories="['page','section','channel']"/>
       <TrafficRank :data="data" title="访问环境" :categories="['device','browser','os','protocol']"/>
       <TrafficHeat :hours="data.hours"/>
     </div>
+    <TrafficFrequency ref="frequency" :data="data"/>
     <details class="panel audience-settings" ref="settings">
       <summary><Globe2/>统计设置与属地库<span>{{ data.geo.version?'DB-IP · '+data.geo.version:'未就绪' }}</span><ChevronDown/></summary>
       <section class="stack">

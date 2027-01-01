@@ -18,7 +18,14 @@ try {
         exit;
     }
     if ($action === 'doctor') {
+        // Keep diagnostics available before Composer is installed. The optional
+        // local database needs the MMDB reader when the dependencies are present.
+        $autoload = dirname(__DIR__).'/vendor/autoload.php';
+        if (PHP_VERSION_ID>=80100 && is_readable($autoload)) {
+            require $autoload;
+        }
         require dirname(__DIR__).'/app/Database.php';
+        require dirname(__DIR__).'/app/GeoDatabase.php';
         require dirname(__DIR__).'/app/Doctor.php';
         exit((new Doctor())->run() ? 0 : 1);
     }

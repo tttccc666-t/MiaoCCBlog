@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
 import {ArrowDown,ChevronLeft,ChevronRight} from '@lucide/vue'
-import {barWidth,country,groups,percent,type Report} from './traffic'
+import {barWidth,country,groups,percent,type Frequency,type Report} from './traffic'
 import {formatCount as fmt} from './visits'
 const props=defineProps<{data:Report}>()
+const emit=defineEmits<{frequency:[item:Frequency]}>()
 const regions=ref(true)
 const sort=ref<'ips'|'views'>('ips')
 const page=ref(0)
@@ -39,7 +40,9 @@ watch([regions,sort,query,()=>props.data],()=>page.value=0)
       </div>
       <ul class="area-list" aria-label="属地排名">
         <li v-for="item in items" :key="item.country+'/'+item.region">
-          <span :title="item.name"><i :style="{width:barWidth(item[sort],selected[0][sort])}"></i><strong>{{ item.name }}</strong></span>
+          <button :title="item.name+' · 查看访问频次'" :aria-label="'查看'+item.name+'的访问频次'" aria-haspopup="dialog" @click="emit('frequency',item)">
+            <i :style="{width:barWidth(item[sort],selected[0][sort])}"></i><strong>{{ item.name }}</strong><ChevronRight/>
+          </button>
           <span>{{ fmt(item.ips) }}</span><span>{{ fmt(item.views) }}</span><span>{{ percent(item[sort],total) }}</span>
         </li>
         <li v-if="!items.length" class="traffic-caption">没有匹配的属地</li>

@@ -44,6 +44,15 @@ export function checkInstallation({php,cwd,env}) {
     assert.match(doctor(),/自检通过/)
     assert.equal(cli(['bin/blog','url']).trim(),init.split('\n')[0])
   }
+  cli(['-r',String.raw`require 'vendor/autoload.php';
+    $db=new Miao\Database;
+    (new Miao\Site($db))->update('settings',['analytics'=>true,'audience'=>true]);
+    $_SERVER['REMOTE_ADDR']='127.0.0.1';
+    (new Miao\Overview($db))->view(['section'=>'home'],true);`])
+  const audience=doctor()
+  assert.match(audience,/访问去重密钥/)
+  assert.match(audience,/本地属地库不可用/)
+  assert.match(audience,/自检通过/)
   console.log('无个人资料的初始化、自检、内置图形与重复迁移测试通过。')
 }
 

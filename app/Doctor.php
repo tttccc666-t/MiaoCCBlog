@@ -68,6 +68,7 @@ final class Doctor
             $this->add('optional','电子书插图','可启用 GD 的 JPEG 支持');
         }
         $this->check(is_readable($root.'/vendor/autoload.php') && is_readable($root.'/vendor/league/commonmark/src/MarkdownConverter.php')
+            && is_readable($root.'/vendor/maxmind-db/reader/src/MaxMind/Db/Reader.php')
             && is_dir($root.'/vendor/spomky-labs/otphp'),'Composer 依赖','请执行 composer install');
         $this->check($this->assets($root.'/public/build'),'前端入口、资源和许可文件','请核对部署包内的 public/build，或执行 npm ci 和 npm run build');
         $dir = Database::directory();
