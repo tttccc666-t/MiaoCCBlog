@@ -10,9 +10,14 @@ const visible = ref(false)
 const dialog = ref<HTMLDialogElement>()
 const image = computed(() => props.images[current.value])
 function move(direction: number) {
-  void play('tap')
+  if (props.images.length<2) return
+  void play('leaf')
   current.value = (current.value + direction + props.images.length) % props.images.length
   large.value = false
+}
+function zoom() {
+  large.value=!large.value
+  void play(large.value?'open':'tick')
 }
 onMounted(() => {
   props.images.forEach((element, index) => {
@@ -37,16 +42,16 @@ onMounted(() => {
 })
 </script>
 <template>
-  <dialog class="lightbox" ref="dialog" @close="visible=false" aria-label="图片浏览" @click.self="dialog?.close()"
+  <dialog class="lightbox" ref="dialog" @close="visible=false; play('snap')" aria-label="图片浏览" @click.self="dialog?.close()"
     @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
     <div v-if="image" class="photo-controls">
       <span>{{ current + 1 }} / {{ images.length }}</span>
       <a v-if="/^(https?):/.test(image.src)" :href="image.src" target="_blank" rel="noopener noreferrer" aria-label="在新窗口查看原图"><ExternalLink/></a>
-      <button @click="large = !large" :aria-label="large ? '适应屏幕' : '放大图片'"><ZoomOut v-if="large"/><ZoomIn v-else/></button>
+      <button @click="zoom" :aria-label="large ? '适应屏幕' : '放大图片'"><ZoomOut v-if="large"/><ZoomIn v-else/></button>
       <button @click="dialog?.close()" aria-label="关闭图片"><X/></button>
     </div>
     <div class="photo-stage" :class="{large}" @click.self="dialog?.close()">
-      <img v-if="image && visible" :src="image.src" :alt="image.alt" @click="large = !large">
+      <img :key="current" v-if="image && visible" :src="image.src" :alt="image.alt" @click="zoom">
     </div>
     <p>{{ image?.alt }}</p>
     <template v-if="images.length>1">

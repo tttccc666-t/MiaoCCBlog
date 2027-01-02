@@ -36,7 +36,7 @@ function refresh() {
 }
 function switchTab(tab: Shelf|'clips') {
   if (selected.value===tab || list.value?.canLeave()===false) return
-  void play('tap')
+  void play('tick')
   selected.value = tab
   error.value = ''
   term.value = ''

@@ -67,7 +67,7 @@ defineExpose({canLeave,dirty})
             <button v-if="local" class="clip-source" @click="canLeave()&&emit('jump',item)">回到原文<ArrowUpRight/></button>
             <a v-else class="clip-source" :href="hrefForClip(item)" :title="item.title"><span>{{ item.title }}</span><ArrowUpRight/></a>
             <small>{{ new Date(item.time).toLocaleDateString('zh-CN') }}</small>
-            <button aria-label="生成摘录图片" title="生成摘录图片" @click="poster={quote:item.quote,title:item.title,slug:item.slug}"><Image/></button>
+            <button aria-label="生成摘录图片" aria-haspopup="dialog" title="生成摘录图片" @click="poster={quote:item.quote,title:item.title,slug:item.slug}"><Image/></button>
             <button aria-label="编辑笔记" title="编辑笔记" @click="start(item)"><Pencil/></button>
             <button aria-label="删除摘录" title="删除摘录" @click="modify(item,true)"><Trash2/></button>
           </div>

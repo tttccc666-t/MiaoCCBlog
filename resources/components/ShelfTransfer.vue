@@ -62,13 +62,17 @@ function apply() {
     void play('confirm')
   } catch(e) {error.value=errorMessage(e)}
 }
+function close() {
+  void play('snap')
+  emit('close')
+}
 onMounted(()=>{reset();modal.value?.showModal()})
 </script>
 <template>
-  <dialog ref="modal" class="site-dialog transfer" aria-labelledby="transfer-title" @cancel.prevent="emit('close')" @click.self="emit('close')">
+  <dialog ref="modal" class="site-dialog transfer" aria-labelledby="transfer-title" @cancel.prevent="close" @click.self="close">
     <div>
       <header><h2 id="transfer-title">{{ backup?'核对备份':'迁移书架' }}</h2>
-        <button type="button" aria-label="关闭迁移书架" @click="emit('close')"><X/></button>
+        <button type="button" aria-label="关闭迁移书架" @click="close"><X/></button>
       </header>
       <p v-if="backup">备份时间 · {{ new Date(backup.exportedAt).toLocaleString('zh-CN') }}</p>
       <p v-else>在旧设备上导出文件，在新设备上打开本站再选择备份。文件仅在浏览器内处理，含明文记录，请妥善保管。</p>
@@ -97,11 +101,11 @@ onMounted(()=>{reset();modal.value?.showModal()})
       <input ref="file" type="file" hidden accept=".json,application/json" aria-label="书架备份文件" @change="load">
       <footer v-if="backup">
         <button type="button" class="button ghost" @click="reset">取消导入</button>
-        <button type="button" class="button" :disabled="!plan?.changed.length" @click="apply">确认合并</button>
+        <button type="button" class="button" :disabled="!plan?.changed.length" data-cue="manual" @click="apply">确认合并</button>
       </footer>
       <footer v-else>
         <button type="button" class="button ghost" :disabled="busy||!local" @click="file?.click()"><FileUp/>{{ busy?'读取中…':'选择备份' }}</button>
-        <button type="button" class="button" :disabled="busy||!count||!local" @click="download"><Download/>导出备份</button>
+        <button type="button" class="button" :disabled="busy||!count||!local" data-cue="manual" @click="download"><Download/>导出备份</button>
       </footer>
     </div>
   </dialog>

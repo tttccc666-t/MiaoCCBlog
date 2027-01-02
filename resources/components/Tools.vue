@@ -3,14 +3,22 @@ import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { SquarePen, BookMarked, Search, Moon, Sun, Menu, X, ArrowUpRight, CornerDownLeft, LoaderCircle } from '@lucide/vue'
 import Feedback from './Feedback.vue'
 import { play } from '../feedback'
-import { hasEntry, pulse } from '../interaction'
+import { hasEntry } from '../interaction'
+import { changeTheme, warmTheme } from '../motion'
 import { request, errorMessage } from '../http'
 
 defineProps<{ nav: Record<string,string>; active: string }>()
 type Result = { title: string; url: string; category: string; published_at: number }
 const dark = ref(document.documentElement.dataset.theme === 'night')
 const entryEnabled=ref(hasEntry())
-function syncEntry() {entryEnabled.value=hasEntry()}
+function syncTools(event:StorageEvent|PageTransitionEvent) {
+  entryEnabled.value=hasEntry()
+  if ('key' in event ? event.key && event.key!=='miaocc-theme' : !event.persisted) return
+  try {
+    dark.value=localStorage.getItem('miaocc-theme')==='night'
+    document.documentElement.dataset.theme=dark.value?'night':'day'
+  } catch { /* the current tab's choice still works */ }
+}
 const panel = ref<HTMLDialogElement>()
 const search = ref<HTMLInputElement>()
 const menu = ref(false)
@@ -45,15 +53,11 @@ const shortcut=editing && id && /^[1-9]\d*$/.test(id)
   : {name:'写文章',href:'/me#new'}
 const pen=editing?shortcut:{name:'管理中心',href:'/me'}
 function toggleTheme(event:MouseEvent) {
-  pulse(event.currentTarget as HTMLButtonElement,true)
-  void play('sweep')
-  dark.value = !dark.value
-  const theme = dark.value ? 'night' : 'day'
-  document.documentElement.dataset.theme = theme
-  try { localStorage.setItem('miaocc-theme', theme) } catch { /* usable without storage */ }
+  dark.value=!dark.value
+  changeTheme(event.currentTarget as HTMLElement,dark.value)
 }
 async function open(isMenu = false) {
-  void play('tap')
+  void play('open')
   menu.value = isMenu
   await nextTick()
   panel.value?.showModal()
@@ -87,6 +91,7 @@ function move(direction: number) {
   const size = results.value.length
   if (!size) return
   selected.value = (selected.value < 0 && direction < 0) ? size - 1 : (selected.value + direction + size) % size
+  void play('hover')
   document.getElementById('hit-' + selected.value)?.scrollIntoView({block:'nearest'})
 }
 function submit() {
@@ -103,15 +108,15 @@ function keyboard(event: KeyboardEvent) {
 }
 onMounted(() => {
   window.addEventListener('keydown', keyboard)
-  window.addEventListener('storage',syncEntry)
-  window.addEventListener('pageshow',syncEntry)
+  window.addEventListener('storage',syncTools)
+  window.addEventListener('pageshow',syncTools)
 })
 onBeforeUnmount(() => {
   clearTimeout(timer)
   controller?.abort()
   window.removeEventListener('keydown', keyboard)
-  window.removeEventListener('storage',syncEntry)
-  window.removeEventListener('pageshow',syncEntry)
+  window.removeEventListener('storage',syncTools)
+  window.removeEventListener('pageshow',syncTools)
 })
 </script>
 
@@ -121,12 +126,12 @@ onBeforeUnmount(() => {
   </Teleport>
   <a v-if="entryEnabled" class="nav-tool entry-tool" :href="pen.href" :aria-label="pen.name" :title="editing?pen.name:'管理中心 · Alt + M'"><SquarePen/></a>
   <a class="nav-tool nav-shelf" href="/library" aria-label="我的书架" title="我的书架" :aria-current="active==='/library' ? 'page' : undefined"><BookMarked/></a>
-  <button class="nav-tool" aria-label="搜索文章" title="搜索文章  /" @click="open()"><Search/></button>
-  <Feedback v-if="!home"/>
-  <button class="nav-tool theme-switch" :aria-label="dark ? '切换到日间模式' : '切换到夜间模式'" :aria-pressed="dark" @click="toggleTheme">
+  <button class="nav-tool" aria-label="搜索文章" aria-haspopup="dialog" title="搜索文章  /" @click="open()"><Search/></button>
+  <Feedback/>
+  <button class="nav-tool theme-switch" :aria-label="dark ? '切换到日间模式' : '切换到夜间模式'" :aria-pressed="dark" @pointerenter="warmTheme(!dark)" @focus="warmTheme(!dark)" @click="toggleTheme">
     <Sun v-if="dark"/><Moon v-else/>
   </button>
-  <button class="nav-tool menu-control" aria-label="打开导航" @click="open(true)"><Menu/></button>
+  <button class="nav-tool menu-control" aria-haspopup="dialog" aria-label="打开导航" @click="open(true)"><Menu/></button>
   <Teleport to="body">
     <dialog ref="panel" class="site-dialog" @close="play('snap')" :aria-label="menu ? '网站导航' : '搜索文章'" @click.self="panel?.close()" @keydown.esc.prevent="panel?.close()">
       <div v-if="menu" class="mobile-nav">

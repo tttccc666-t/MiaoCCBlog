@@ -44,7 +44,7 @@ async function submit() {
       <label><UserRound/><input v-model="name" aria-label="昵称" placeholder="昵称" maxlength="28" autocomplete="nickname" required></label>
       <label><Link2/><input v-model="url" type="url" aria-label="网址（可选）" placeholder="网址（可选）" autocomplete="url" maxlength="1000"></label>
       <input class="trap" v-model="company" name="company" autocomplete="off" tabindex="-1" aria-hidden="true">
-      <button type="submit" class="button" :disabled="sending"><Send :size="16"/>{{ sending ? '提交中…' : post ? '发表评论' : '提交留言' }}</button>
+      <button data-cue="manual" type="submit" class="button" :disabled="sending"><Send :size="16"/>{{ sending ? '提交中…' : post ? '发表评论' : '提交留言' }}</button>
     </div>
     <p v-if="success" role="status" class="success"><Check :size="17"/> 已提交，博主审核通过后就会显示。</p>
     <p v-else-if="error" role="alert" class="error">{{ error }}</p>

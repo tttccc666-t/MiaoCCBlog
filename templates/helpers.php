@@ -16,7 +16,7 @@ function glyph(string $name, string $extra = ''): string
         . '"><use href="/build/icons.svg?v=' . $version . '#' . h($name) . '"></use></svg>';
 }
 
-function assets(string $entry): void
+function assets(string $entry, bool $home = false): void
 {
     static $files;
     $files ??= json_decode(file_get_contents(dirname(__DIR__) . '/public/build/.vite/manifest.json'), true, 32, JSON_THROW_ON_ERROR);
@@ -24,6 +24,13 @@ function assets(string $entry): void
     if ($entry === 'theme') {
         echo '<script src="/build/' . h($bundle['file']) . '"></script>';
         return;
+    }
+    if ($entry==='site') {
+        foreach ($bundle['assets'] ?? [] as $asset) {
+            if (str_ends_with($asset,'.woff2') && ($home || !str_contains($asset,'orbitron-'))) {
+                echo '<link rel="preload" as="font" type="font/woff2" crossorigin href="/build/'.h($asset).'">';
+            }
+        }
     }
     // Let the browser and Vite share the same preload for this entry. Without
     // it WebKit can request the studio bundle again on opening an editor tool.
@@ -169,7 +176,7 @@ function waveCover(int $id): void
 {
     static $levels;
     $levels ??= json_decode(file_get_contents(__DIR__.'/waves.json'),true,8,JSON_THROW_ON_ERROR);
-    $cue = ['confirm','tap','drop','sweep','shimmer','snap'][$id%6];
+    $cue = array_keys($levels)[$id % count($levels)];
     $bars = '';
     foreach ($levels[$cue] as $i=>$height) {
         $length = max(1, (int)round($height * .88));

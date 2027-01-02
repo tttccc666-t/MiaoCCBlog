@@ -1,0 +1,169 @@
+.identity.has-entry {position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.identity.has-entry img {pointer-events:none}
+.identity.armed span {color:var(--accent)}
+.identity.holding img {outline:2px solid var(--aqua);outline-offset:4px}
+@keyframes signal-attack {
+  0%,100% {transform:scaleY(1)}
+  20% {transform:scaleY(.36)}
+  44% {transform:scaleY(1.24)}
+  69% {transform:scaleY(.65)}
+}
+@keyframes glint {0%,100% {transform:scale(1) rotate(0)} 40% {transform:scale(.45) rotate(70deg)} 68% {transform:scale(1.08) rotate(90deg)}}
+@keyframes ruler {from{clip-path:inset(0 100% 0 0)} to{clip-path:inset(0)}}
+@keyframes press-ring {from{outline-offset:12px;outline-color:transparent} to{outline-offset:3px}}
+@keyframes little-pop {40%{transform:scale(1.32) rotate(-9deg)}}
+@keyframes title-shine {0%{transform:translateX(-120%) skew(-20deg)}100%{transform:translateX(120%) skew(-20deg)}}
+@media (prefers-reduced-motion:no-preference) {
+  .profile .track {animation:ruler .65s cubic-bezier(.17,.75,.22,1)}
+  .spark path {transform-box:fill-box;transform-origin:center;animation:glint .82s .15s}
+  .spark path+path {animation-delay:.25s}
+  .identity.holding img {animation:press-ring .64s .11s both}
+  #post-actions [aria-pressed=true] svg,#reading-controls [aria-pressed=true] svg,.theme-switch:focus-visible svg {animation:little-pop .4s cubic-bezier(.2,.7,.3,1)}
+  .profile .profile-link {position:relative}
+  .profile .profile-link::before {content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(90deg,transparent,#9affed47,transparent);pointer-events:none}
+  .profile .profile-link:hover::before {animation:title-shine .52s ease-out}
+  .more-links[open]>div,.extra-pages[open]>div,.read-settings[open]>div {animation:open-sheet .2s ease-out}
+  :root:not([data-motion=reduced]) .theme-switch svg {transition:transform .25s}
+  .theme-switch:hover svg {transform:rotate(15deg)}
+  .wave-plot path:first-of-type {transform-origin:50% 54%;transition:transform .26s}
+  .preview a:is(:hover,:focus-visible) .wave-plot path:first-of-type {transform:scaleY(1.06)}
+  .preview a:is(:hover,:focus-visible) .wave-plot svg path:nth-of-type(2) {animation:reveal-veil .38s}
+  .finder .results a.selected svg {animation:little-pop .27s}
+  .outline[open]>nav,.read-settings[open]>div {animation:open-sheet .24s ease-out}
+  .return-top {animation:open-sheet .26s ease-out}
+  .section-head .signal i {animation:signal-attack .56s}
+  .section-head .signal i:nth-child(odd) {animation-delay:.09s}
+  .section-head .signal i:nth-child(3n) {animation-delay:.15s}
+  .mobile-nav a {animation:slide-nav-in .24s cubic-bezier(.2,.72,.34,1) both}
+  .mobile-nav a:nth-child(3) {animation-delay:24ms}
+  .mobile-nav a:nth-child(4) {animation-delay:48ms}
+  .mobile-nav a:nth-child(5) {animation-delay:72ms}
+  .mobile-nav a:nth-child(n+6) {animation-delay:96ms}
+}
+@keyframes slide-nav-in {from{opacity:0;transform:translateY(7px)}}
+
+/* The underline is a single traveller, even across the last menu. */
+.nav-light {
+  position:absolute;left:0;bottom:-4px;height:8px;pointer-events:none;
+  filter:drop-shadow(1px 0 4px color-mix(in srgb,var(--aqua) 62%,transparent));
+  transition:translate .36s cubic-bezier(.2,.92,.26,1.16),width .27s ease-out
+}
+.nav-light::before {
+  content:"";display:block;height:100%;background:var(--aqua);
+  clip-path:polygon(0 73%,21% 73%,31% 0,100% 0,96% 35%,34% 35%,23% 100%,0 100%)
+}
+.main-nav.lit>a::before,.main-nav.lit>a::after {display:none}
+.main-nav>a {transition:color .18s}
+.main-nav>a:is(:hover,:focus-visible) {color:var(--accent)}
+.glints {position:fixed;inset:0;pointer-events:none;z-index:88;overflow:hidden;contain:strict}
+.glints i {position:absolute;aspect-ratio:1;clip-path:var(--prism);pointer-events:none}
+.nav-tool.feedback-tool.sounding {color:var(--accent)}
+.profile-link:focus-visible {outline-offset:-4px}
+.track b {transform-origin:bottom}
+.profile h1 em {text-shadow:0 2px 8px color-mix(in srgb,var(--aqua) 36%,transparent)}
+.profile .profile-links:has(.more-links[open]) {z-index:5}
+.profile .profile-link:hover {background-color:var(--paper)}
+.profile .profile-link .out-arrow {transition:transform .24s}
+.extra-pages summary svg {transition:rotate .3s}
+.extra-pages[open] summary svg {rotate:180deg}
+.spot-link {position:relative;isolation:isolate}
+.spot-link::before {
+  content:"";position:absolute;inset:4px -10px;z-index:-1;border-radius:14px;opacity:0;
+  background:linear-gradient(105deg,var(--soft),color-mix(in srgb,var(--wash) 45%,transparent))
+}
+.spot-link:is(:hover,:focus-visible)::before {opacity:1}
+.stream-moment:is(:hover,:focus-within) {border-color:color-mix(in srgb,var(--aqua) 52%,var(--line))}
+@keyframes theme-tide {from{clip-path:circle(0 at var(--origin))}to{clip-path:circle(var(--radius) at var(--origin))}}
+@keyframes signature {from{opacity:.36;translate:-.22em 0;scale:.965 1}to{opacity:1;translate:0 0}}
+@keyframes rise-copy {from{opacity:.45;translate:0 .48em}to{opacity:1;translate:0 0}}
+@keyframes flash-in {from{opacity:0;transform:scaleX(.1)}to{opacity:1;transform:scaleX(1)}}
+@keyframes sweep-ruler {0%{translate:-5%;opacity:0}35%{opacity:1}100%{translate:410%;opacity:0}}
+@keyframes tap-icon {45%{scale:.82}70%{scale:1.1}}
+@keyframes spin-light {0%,100%{rotate:0deg}55%{rotate:17deg;scale:1.12}}
+@keyframes sweep-photo {from{opacity:.3;translate:0 10px}}
+@keyframes nudge {40%{translate:3px -3px}70%{translate:-1px 1px}}
+@keyframes feed-underline {from{scale:.6 1}to{scale:1 1}}
+@keyframes draw-edge {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes turn-in {from{opacity:0;translate:0 7px}}
+@keyframes turn-out {to{opacity:0;translate:0 -5px}}
+@keyframes pop-sheet {from{opacity:.4;transform:translateY(42px)}}
+@media screen and (prefers-reduced-motion:no-preference) {
+  :root:not([data-shifting],[data-motion=reduced]) .top {view-transition-name:site-navigation}
+  :root:not([data-shifting])::view-transition-group(site-navigation) {animation-duration:.27s;animation-timing-function:ease-out}
+  :root:not([data-shifting])::view-transition-old(root) {animation:turn-out .18s ease-in both}
+  :root:not([data-shifting])::view-transition-new(root) {animation:turn-in .32s cubic-bezier(.16,.75,.24,1) both}
+  ::view-transition {pointer-events:none}
+  :root[data-shifting] * {transition:none!important}
+  :root[data-shifting]::view-transition-old(root),:root[data-shifting]::view-transition-new(root) {
+    animation:none;mix-blend-mode:normal
+  }
+  :root[data-shifting]::view-transition-old(root) {z-index:1}
+  :root[data-shifting]::view-transition-new(root) {z-index:2;animation:theme-tide .64s cubic-bezier(.29,.82,.23,1) both}
+  :root[data-shifting]::view-transition-group(root) {animation:none}
+  .hero .edge-line {stroke-dasharray:1;animation:draw-edge 1.12s .06s cubic-bezier(.29,.81,.24,1) backwards}
+  .profile h1>span {animation:signature .72s cubic-bezier(.18,.8,.24,1)}
+  .profile p {animation:rise-copy .58s .1s cubic-bezier(.18,.84,.22,1) backwards}
+  .profile-links>:is(.profile-link,.more-links) {animation:rise-copy .6s .18s cubic-bezier(.16,.88,.25,1) backwards}
+  .profile-links>:nth-child(2) {animation-delay:.23s}
+  .profile-links>:nth-child(3) {animation-delay:.28s}
+  .profile-links>:nth-child(4) {animation-delay:.33s}
+  .profile .track span {position:relative}
+  .profile .track span::before {
+    content:"";position:absolute;bottom:-3px;left:0;width:24%;height:5px;opacity:0;
+    background:linear-gradient(90deg,transparent,white 68%,var(--aqua) 98%);
+    animation:sweep-ruler .8s .32s ease-out
+  }
+  .profile h1:hover .spark {animation:spin-light .65s}
+  .profile h1:hover+.track b,.signal:hover i {animation:signal-attack .55s}
+  .profile h1:hover+.track b:nth-child(odd),.signal:hover i:nth-child(odd) {animation-delay:.095s}
+  .profile .profile-link:is(:hover,:focus-visible) .out-arrow {animation:nudge .43s ease-out}
+  .feedback-tool.sounding svg {animation:tap-icon .28s}
+  .theme-switch:has(.lucide-sun) svg {animation:spin-light .6s ease-out}
+  .nav-tool,.profile-link,.button,.fx-samples button,.stream-tabs a {transition-property:color,scale,transform,background-color,border-color;transition-duration:.22s}
+  .nav-tool:active,.profile-link:active,.button:active,.fx-samples button:active,.stream-tabs a:active {scale:.94;transition-duration:.08s}
+  .fx-samples button.hit {animation:tap-icon .29s ease-out}
+  .fx-samples button.hit::after {animation:feed-underline .21s}
+  .nav-shelf:hover svg {rotate:-8deg}
+  .nav-shelf svg,.nav-tool svg.lucide-search {transition:rotate .28s,scale .28s}
+  .nav-tool:hover svg.lucide-search {scale:1.09;rotate:-10deg}
+  .trace {animation:flash-in .75s .22s cubic-bezier(.23,.79,.16,1) backwards;transform-origin:left}
+  .stream-moment {transition:box-shadow .36s,border-color .3s}
+  .stream-moment:is(:hover,:focus-within) {box-shadow:0 10px 33px color-mix(in srgb,var(--aqua) 9%,transparent)}
+  .stream-moment::after {transform-origin:left;transition:scale .47s cubic-bezier(.23,1,.18,1)}
+  .stream-moment:is(:hover,:focus-within)::after {scale:1.65 1}
+  .spot-link::before {scale:.92 1;transform-origin:left;transition:opacity .23s,scale .36s cubic-bezier(.23,.79,.16,1)}
+  .spot-link:is(:hover,:focus-visible)::before {scale:1}
+  .spot-link>span {transition:transform .4s cubic-bezier(.33,1.52,.37,1)}
+  .spot-link:is(:hover,:focus-visible)>span {transform:rotate(-6deg) scale(1.06)}
+  .spot-link>div,.timeline a strong,.shelf-list a,.extra-pages a {transition:translate .25s}
+  .spot-link:is(:hover,:focus-visible)>div,.timeline a:hover strong,.shelf-list a:hover,.extra-pages a:hover {translate:4px}
+  .photo-stage:not(.large) img {animation:sweep-photo .37s cubic-bezier(.21,.81,.23,1)}
+  .lightbox[open]::backdrop {animation:reveal-veil .22s}
+  .finder .results a,.feedback-sheet .fx-samples>div {animation:rise-copy .3s cubic-bezier(.18,.83,.22,1) backwards}
+  .finder .results a:nth-of-type(2) {animation-delay:38ms}
+  .finder .results a:nth-of-type(3) {animation-delay:62ms}
+  .finder .results a:nth-of-type(n+4) {animation-delay:84ms}
+  .inner .section-head,.post>h1 {animation:rise-copy .45s cubic-bezier(.17,.82,.24,1)}
+  .footer a:hover svg {animation:little-pop .42s}
+  .moment-open svg,.empty-link svg,.spot-link>svg,.rss svg,.return-top svg {transition:translate .28s cubic-bezier(.3,1.38,.3,1)}
+  :is(.moment-open,.empty-link):is(:hover,:focus-visible) svg {translate:4px}
+  .spot-link:is(:hover,:focus-visible)>svg,.rss:hover svg {translate:2px -2px}
+  .return-top:is(:hover,:focus-visible) svg {translate:0 -3px}
+  .quick-kinds button,.filters a,.post-tags a {transition:color .2s,background-color .2s,scale .22s}
+  .quick-kinds button:active,.filters a:active,.post-tags a:active {scale:.94}
+  .prose a,.credits a,.message a {transition:text-underline-offset .22s,background-color .22s}
+  :is(.prose,.credits,.message) a:is(:hover,:focus-visible) {text-underline-offset:6px;background-color:var(--wash)}
+  .progress-line {background:linear-gradient(90deg,var(--aqua) 60%,#53a8ff 88%,var(--pink))}
+}
+@media screen and (max-width:460px) and (prefers-reduced-motion:no-preference) {
+  dialog.feedback-sheet[open] {animation:pop-sheet .35s cubic-bezier(.16,.85,.29,1)}
+}
+:root[data-motion=reduced] :is(.spot-link:hover>span,.nav-tool:hover,.profile-link:is(:hover,:focus-visible),.theme-switch:hover svg) {transform:none}
+:root[data-motion=reduced] :is(.spot-link:hover>div,.spot-link:hover>svg,.timeline a:hover strong,.shelf-list a:hover,.extra-pages a:hover,.moment-open:hover svg,.return-top:hover svg) {translate:none}
+:root[data-motion=reduced] :is(.nav-tool:hover svg,.fx-close:hover) {rotate:none;scale:none}
+:root[data-motion=reduced]::view-transition-group(*),:root[data-motion=reduced]::view-transition-new(*),
+:root[data-motion=reduced]::view-transition-old(*) {animation:none!important}
+@media (prefers-reduced-motion:reduce) {
+  ::view-transition-group(*),::view-transition-new(*),::view-transition-old(*) {animation:none!important}
+}
+@media print {.glints {display:none}}

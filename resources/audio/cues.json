@@ -1,8 +1,78 @@
 {
-  "tap":     {"label":"轻叩","start":0.070,"duration":0.239},
-  "drop":    {"label":"水滴","start":0.574,"duration":0.207},
-  "shimmer": {"label":"星光","start":1.046,"duration":0.298},
-  "snap":    {"label":"合拢","start":1.609,"duration":0.185},
-  "sweep":   {"label":"掠过","start":2.059,"duration":0.541},
-  "confirm": {"label":"完成","start":2.865,"duration":0.958}
+  "hover": {
+    "label": "悬停",
+    "start": 0.082,
+    "duration": 0.112,
+    "alt": [
+      [
+        0.294,
+        0.112
+      ],
+      [
+        0.506,
+        0.112
+      ]
+    ]
+  },
+  "tap": {
+    "label": "轻按",
+    "start": 0.718,
+    "duration": 0.159,
+    "alt": [
+      [
+        0.977,
+        0.159
+      ]
+    ]
+  },
+  "tick": {
+    "label": "切换",
+    "start": 1.236,
+    "duration": 0.166
+  },
+  "open": {
+    "label": "展开",
+    "start": 1.502,
+    "duration": 0.311
+  },
+  "snap": {
+    "label": "合拢",
+    "start": 1.913,
+    "duration": 0.196
+  },
+  "leaf": {
+    "label": "翻页",
+    "start": 2.209,
+    "duration": 0.337
+  },
+  "drop": {
+    "label": "水滴",
+    "start": 2.646,
+    "duration": 0.316
+  },
+  "shimmer": {
+    "label": "星光",
+    "start": 3.062,
+    "duration": 0.621
+  },
+  "sweep": {
+    "label": "掠过",
+    "start": 3.783,
+    "duration": 0.439
+  },
+  "dusk": {
+    "label": "入夜",
+    "start": 4.322,
+    "duration": 0.856
+  },
+  "dawn": {
+    "label": "破晓",
+    "start": 5.278,
+    "duration": 0.807
+  },
+  "confirm": {
+    "label": "完成",
+    "start": 6.185,
+    "duration": 0.951
+  }
 }

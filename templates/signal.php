@@ -50,9 +50,9 @@ $blue = $dark ? '#a3a5ff' : '#457ae4';
       <path d="M-340 0h680" stroke-width="1.5" stroke-dasharray="6 8"/>
       <?php
       $peaks = json_decode(file_get_contents(__DIR__.'/waves.json'), true, 8, JSON_THROW_ON_ERROR);
-      foreach (['shimmer','confirm'] as $index=>$cue):
+      foreach ([$peaks['leaf'], array_reverse($peaks['tick'])] as $index=>$levels):
           $path = '';
-          foreach ($peaks[$cue] as $i=>$level) {
+          foreach ($levels as $i=>$level) {
               $x = ($i-31.5)*9;
               $height = max(2, $level * ($index ? 1.1 : 1.5));
               $path .= "M$x -{$height}v" . $height*2;

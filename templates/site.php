@@ -10,6 +10,7 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <style>@view-transition{navigation:auto}</style>
     <title><?= h($title) ?></title>
     <meta name="description" content="<?= h($description) ?>">
     <meta name="author" content="<?= h($config['author']) ?>">
@@ -44,7 +45,7 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
             'description' => $description, 'inLanguage' => 'zh-CN',
         ]) ?></script>
     <?php endif ?>
-    <?php assets('theme'); assets('site') ?>
+    <?php assets('theme'); assets('site', $home) ?>
 </head>
 <body class="<?= $home ? 'home' : 'inner' ?>"<?php if ($config['analytics'] && !in_array($view,['missing','library','preview'],true)): ?>
  data-section="<?= h($section) ?>" data-target="<?= $article['id'] ?? $entry['id'] ?? $series['id'] ?? 0 ?>"<?= $config['audience'] ? ' data-audience' : '' ?><?php endif ?>>
@@ -53,14 +54,7 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
     <?php if ($home): ?>
         <div class="hero-visual <?= $config['banner'] ? 'custom-day' : '' ?> <?= $config['nightBanner'] ? 'custom-night' : '' ?>"
              style="--day:url('<?= h($banner) ?>');--night:url('<?= h($night) ?>');--day-pos:<?= h($frames[$banner]['position'] ?? 'center') ?>;--night-pos:<?= h($frames[$night]['position'] ?? 'center') ?>" role="img" aria-label="<?= !$config['banner'] && Art::cached('day') ? '猫耳初音未来' : '首页横幅' ?>"></div>
-        <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i>
-            <svg class="circuit" viewBox="0 0 286 25" fill="none" aria-hidden="true">
-                <path d="M1 24L22 3H144L158 17H267" stroke="currentColor" stroke-width="1.5"/>
-                <path class="circuit-light" pathLength="100" d="M1 24L22 3H144L158 17H267" stroke="var(--aqua)" stroke-dasharray="12 100" stroke-width="2"/>
-                <circle cx="271" cy="17" r="3.6" fill="var(--paper)" stroke="var(--aqua)" stroke-width="1.5"/>
-                <path d="M22 0L25.2 3L22 6L18.8 3Z" fill="currentColor"/>
-            </svg>
-        </div>
+        <?php require __DIR__.'/sky.php' ?>
     <?php endif ?>
     <div class="top wrap">
         <a class="identity <?= mb_strlen($config['name']) > 7 ? 'long' : '' ?>" href="/" title="<?= h($config['name']) ?>">
@@ -100,12 +94,11 @@ $longProfile = mb_strlen($config['name']) > 7 || mb_strwidth($config['tagline'])
             <div class="track" aria-hidden="true"><span></span><i></i><b></b><b></b><b></b><b></b><b></b></div>
             <?php if ($config['tagline'] !== ''): ?><p class="<?= mb_strwidth($config['tagline']) > 42 ? 'tagline-long' : '' ?>"><?= h($config['tagline']) ?></p><?php endif ?>
             <?php linkBar($site->links, true) ?>
-            <div id="sound-dock"></div>
         </div>
     <?php endif ?>
     <svg viewBox="0 0 1536 64" preserveAspectRatio="none" aria-hidden="true" class="divider">
         <path fill="var(--paper)" d="M0 5H166L195 26H488L516 49H1055L1077 30H1233L1270 2H1536V64H0Z"/>
-        <path stroke="var(--aqua)" fill="none" stroke-width="1.6" d="M0 12H163L192 33H485L513 56H1057L1080 37H1236L1266 13M1350 11H1536"/>
+        <path class="edge-line" pathLength="1" stroke="var(--aqua)" fill="none" stroke-width="1.6" d="M0 12H163L192 33H485L513 56H1057L1080 37H1236L1266 13M1350 11H1536"/>
         <path fill="var(--aqua)" d="M1263 33l22-22h13l-22 22zm24 0 22-22h13l-22 22zm24 0 22-22h13l-22 22z"/>
     </svg>
 </header>

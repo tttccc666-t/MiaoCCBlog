@@ -1,0 +1,82 @@
+/* The artwork underneath is always a still image. Only free-standing
+   vector layers, light and type respond to movement. */
+.hud,.glints {
+  --sky-tone:#21afe8;--sky-iris:#ac81f7;--sky-light:#fff;
+  --prism:polygon(50% 0,58% 30%,69% 42%,100% 50%,69% 58%,57% 72%,50% 100%,42% 72%,30% 58%,0 50%,30% 42%,42% 30%);
+}
+:root[data-theme=night] .hud {--sky-tone:#46b6ff;--sky-iris:#ab6bff;--sky-light:#87faff}
+.sky-bloom {
+  position:absolute;left:-5%;top:-12%;height:120%;width:62%;opacity:.78;
+  background:radial-gradient(closest-side,#fffe,#ffffff70 54%,#fff0)
+}
+:root[data-theme=night] .sky-bloom {
+  background:radial-gradient(closest-side,#0a78844f,#1765bc29 54%,#1765bc00)
+}
+.horizon {
+  position:absolute;inset:auto auto -2% -2%;width:65%;height:37%;
+  mask-image:linear-gradient(93deg,black 14%,#000e 55%,#0006 79%,transparent 98%);overflow:visible
+}
+/* Animate the outer SVG boxes. Transforming a group inside a shared SVG
+   forces geometry updates when the page is also handling pointer motion. */
+.horizon>.current {position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:center}
+.current.far {opacity:.81}
+.current.far>g {opacity:.52}
+.current.near>g {opacity:.9;stroke-width:1}
+.trace-spark,.circuit-light {opacity:0}
+.trace-spark {stroke-linecap:round}
+:root[data-theme=night] .current.near>g {opacity:.42;stroke-width:.8}
+:root[data-theme=night] .current.far>g {opacity:.57}
+:root[data-theme=night] .current.far>path {opacity:.65}
+.circuit {position:absolute;left:4%;bottom:10.7%;width:18%;height:auto;color:white;filter:drop-shadow(0 2px 4px #39e7ef66)}
+:root[data-theme=night] .circuit {color:#74e8ff90}
+.sky-dust {position:absolute;inset:0}
+.sky-dust i {position:absolute;width:var(--size,13px);height:var(--size,13px);filter:drop-shadow(0 0 5px #a7f8ff)}
+.sky-dust i::after {content:"";display:block;width:100%;height:100%;clip-path:var(--prism);background:var(--glint,white)}
+.sky-dust i:nth-child(1) {left:6.6%;bottom:22%;--size:16px}
+.sky-dust i:nth-child(2) {left:11%;top:19%;--size:9px;--glint:var(--aqua)}
+.sky-dust i:nth-child(3) {left:32%;bottom:15%;--size:10px;--glint:var(--pink)}
+.sky-dust i:nth-child(4) {left:47%;top:27%;--size:20px}
+.sky-dust i:nth-child(5) {left:35%;bottom:22%;--size:19px}
+.sky-dust i:nth-child(6) {left:50%;bottom:29%;--size:10px}
+.sky-dust i:nth-child(7) {right:3%;top:25%;--size:17px}
+.sky-dust i:nth-child(8) {left:25%;bottom:24%;--size:8px}
+:root[data-theme=night] .sky-dust i {filter:drop-shadow(0 0 8px var(--glint,#32faff))}
+.hud>i {opacity:.92}
+@media (min-width:681px) and (max-width:940px) {
+  .circuit {bottom:8.6%}
+}
+@media (max-width:680px) {
+  .circuit {width:29vw;left:3.4vw;bottom:6.9%}
+  .hero.expanded .circuit {display:none}
+  .sky-bloom {width:85%;left:-20%}
+  .sky-dust i {scale:.75}
+  .sky-dust i:nth-child(1) {bottom:39%;left:10%}
+  .sky-dust i:nth-child(2) {display:none}
+  .sky-dust i:nth-child(4) {left:36%;top:59%}
+  .sky-dust i:nth-child(5) {bottom:10%}
+  .sky-dust i:nth-child(6) {bottom:41%;left:30%}
+  .horizon {width:89%;height:32%}
+}
+@keyframes tide-far {
+  from {transform:translate3d(-2%,1%,0) rotate(-1deg) scaleY(.85)}
+  to {transform:translate3d(4%,4%,0) rotate(2deg) scaleY(1.15)}
+}
+@keyframes tide-near {
+  from {transform:translate3d(-4%,5%,0) rotate(-3deg) scaleY(1.1)}
+  to {transform:translate3d(2%,0,0) rotate(1deg) scaleY(.75)}
+}
+@keyframes twinkle {
+  0%,100% {opacity:.34;transform:scale(.53) rotate(-20deg)}
+  42% {opacity:1;transform:scale(1.1) rotate(5deg)}
+  68% {opacity:.78;transform:scale(.8) rotate(38deg)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .hud>i,.sky-bloom,.horizon,.sky-dust {transition:translate .78s cubic-bezier(.16,.85,.3,1)}
+  .current.far {animation:tide-far 8s ease-in-out infinite alternate}
+  .current.near {animation:tide-near 6.5s ease-in-out infinite alternate-reverse}
+  .sky-dust i {animation:twinkle 5s ease-in-out infinite alternate}
+  .sky-dust i:nth-child(even) {animation-delay:-2.4s;animation-duration:3.8s}
+  .sky-dust i:nth-child(3n) {animation-delay:-4.6s;animation-duration:6s}
+  .sky-dust i:nth-child(5n) {animation-delay:-1.3s}
+  .hero.at-rest :is(.current,.sky-dust i) {animation-play-state:paused}
+}

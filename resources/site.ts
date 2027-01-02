@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { play } from './feedback'
 import { siteInteraction } from './interaction'
-import Feedback from './components/Feedback.vue'
+import { controlSound } from './controlSound'
 import Tools from './components/Tools.vue'
 import MessageForm from './components/MessageForm.vue'
 import { bindPreference, skipView } from './visitPreference'
@@ -14,7 +14,8 @@ import './styles/reader.css'
 import './styles/series.css'
 import './styles/community.css'
 import './styles/home.css'
-import './styles/console.css'
+import './styles/sky.css'
+import './styles/motion.css'
 
 const review = document.getElementById('review-reader')
 if (!review && document.querySelector('[data-filetrans]')) {
@@ -40,8 +41,7 @@ directory?.addEventListener('toggle',()=>{
 })
 const controls = document.querySelector<HTMLElement>('#site-tools')
 if (controls) createApp(Tools, {nav: JSON.parse(controls.dataset.nav!), active: controls.dataset.active}).mount(controls)
-const cassette=document.getElementById('sound-dock')
-if (cassette) createApp(Feedback,{deck:true}).mount(cassette)
+controlSound()
 siteInteraction()
 const form = document.querySelector<HTMLElement>('#message-form')
 if (form) createApp(MessageForm, {post: Number(form.dataset.post) || null}).mount(form)
@@ -62,6 +62,7 @@ document.querySelectorAll<HTMLDetailsElement>('.more-links,.extra-pages').forEac
     if (event.key === 'Escape' && details.open) {
       details.open = false
       details.querySelector('summary')?.focus()
+      void play('snap')
     }
   })
 })
@@ -71,6 +72,7 @@ document.querySelectorAll<HTMLElement>('.prose pre').forEach(pre => {
   const copy = document.createElement('button')
   copy.type = 'button'
   copy.className = 'copy-code'
+  copy.dataset.cue='manual'
   copy.textContent = '复制'
   copy.addEventListener('click', async () => {
     try {
@@ -117,6 +119,7 @@ async function copyUrl(url: string, label: HTMLElement) {
 
 document.querySelectorAll<HTMLButtonElement>('.copy-feed').forEach(button => {
   button.hidden = false
+  button.dataset.cue='manual'
   const select=button.form?.querySelector('select')
   const label=button.querySelector('span')!
   select?.addEventListener('change',()=>{label.textContent='复制'})
@@ -130,6 +133,7 @@ document.querySelectorAll<HTMLElement>('#article-body :is(h1,h2,h3,h4)[id]').for
   copy.type = 'button'
   copy.setAttribute('aria-label','复制章节链接 · ' + heading.textContent)
   copy.className = 'copy-anchor'
+  copy.dataset.cue='manual'
   copy.textContent = '#'
   copy.title = '复制本节链接'
   copy.addEventListener('click', () => copyUrl(location.origin + location.pathname + '#' + encodeURIComponent(heading.id),copy))

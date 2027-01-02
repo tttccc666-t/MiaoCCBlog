@@ -22,6 +22,7 @@ import { checkFiles } from './files-browser.mjs'
 import { checkEntries } from './entries-browser.mjs'
 import { checkTraffic } from './traffic-browser.mjs'
 import { checkGemini } from './gemini-browser.mjs'
+import { checkFeedback } from './feedback-browser.mjs'
 
 const cwd=fileURLToPath(new URL('..',import.meta.url))
 const php=process.env.PHP_BINARY || 'php'
@@ -83,30 +84,7 @@ try {
 
   await alias(404)
   await page.goto(base)
-  await waitFor('.sound-deck')
-  assert.equal(await find('.entry-tool').count(),0)
-  assert.equal(cues.length,0)
-  await button('试听完成').click()
-  await waitFor('.sound-deck.ringing')
-  assert.equal(cues.length,1)
-  assert.equal(await button('开启音效').getAttribute('aria-pressed'),'false')
-  await button('音效与动效').click()
-  const circuit=find('.circuit-light')
-  // Hold the sweep midway so the assertion cannot pass simply because it ended.
-  await circuit.evaluate(node=>{
-    const animation=node.getAnimations()[0]
-    if (!animation) throw new Error('设置按钮没有触发光线')
-    animation.pause()
-    animation.currentTime=250
-  })
-  await page.getByRole('switch',{name:'减少动效'}).click()
-  assert.equal(await find('html').getAttribute('data-motion'),'reduced')
-  assert.equal(await circuit.evaluate(node=>node.getAnimations().length),0)
-  assert.equal(await find('.meter').evaluate(node=>node.getAnimations({subtree:true}).length),0)
-  await button('关闭设置').click()
-  await page.setViewportSize({width:320,height:640})
-  await fits()
-  await page.setViewportSize({width:1536,height:1024})
+  await checkFeedback({page,find,button,waitFor,cues,fits})
 
   await page.goto(entry)
   assert.equal((await context.request.get(entry+'/api/gemini')).status(),401)

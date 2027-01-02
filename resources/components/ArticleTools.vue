@@ -183,17 +183,17 @@ onBeforeUnmount(() => {
     <button v-if="offerResume" class="resume" @click="continueReading">继续 {{ resume }}%</button>
     <span class="error" role="alert" v-if="saveError">{{ saveError }}</span>
   </Teleport>
-  <button :aria-pressed="likes.liked" :disabled="busy" :title="likes.liked ? '取消喜欢' : '喜欢'" @click="like()">
+  <button :aria-pressed="likes.liked" data-cue="manual" :disabled="busy" :title="likes.liked ? '取消喜欢' : '喜欢'" @click="like()">
     <Heart :fill="likes.liked ? 'currentColor' : 'none'"/>喜欢 {{ likes.count }}
   </button>
-  <button @click="share"><Check v-if="copied"/><Link2 v-else/>{{ copied ? '已复制' : '复制链接' }}</button>
-  <button @click="opened=true; qr?.showModal()"><QrCode/>二维码</button>
+  <button data-cue="manual" @click="share"><Check v-if="copied"/><Link2 v-else/>{{ copied ? '已复制' : '复制链接' }}</button>
+  <button aria-haspopup="dialog" @click="opened=true; qr?.showModal()"><QrCode/>二维码</button>
   <span v-if="error" role="alert" class="error">{{ error }}</span>
   <Teleport to="body">
     <div class="progress-line" aria-hidden="true" :style="{transform:'scaleX('+progress+')'}"/>
     <button v-if="focus" class="end-focus" @click="toggleFocus"><Minimize/>退出专注</button>
     <button v-if="progress > .15 && range()>600" class="return-top" :style="{'--read':(progress*100)+'%'}" aria-label="回到顶部" @click="scrollToY(0)"><ArrowUp/></button>
-    <dialog class="site-dialog qr" aria-label="分享文章" ref="qr" @click.self="qr?.close()">
+    <dialog class="site-dialog qr" aria-label="分享文章" ref="qr" @click.self="qr?.close()" @close="play('snap')">
       <div>
         <button aria-label="关闭二维码" @click="qr?.close()"><X/></button>
         <h2>扫码阅读</h2>

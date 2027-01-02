@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { ArrowUpRight, UploadCloud, DownloadCloud, LockKeyhole, Files, Paperclip, Copy, Check, Pin, RefreshCw, Clock3, CircleAlert } from '@lucide/vue'
+import { play } from '../feedback'
 import { inspectFile, fileSize, type Preview } from '../filetrans'
 
 const props=defineProps<{url:string; label?:string; note?:string; pinned?:boolean}>()
@@ -43,7 +44,7 @@ async function refresh() {
   checkExpiry()
 }
 async function copyLink() {
-  try {await navigator.clipboard.writeText(props.url);copy.value='已复制'}
+  try {await navigator.clipboard.writeText(props.url);copy.value='已复制';void play('drop')}
   catch {copy.value='请长按链接复制'}
   clearTimeout(copied)
   copied=window.setTimeout(()=>copy.value='',2400)
@@ -68,7 +69,7 @@ onBeforeUnmount(()=>{
         </span>
         <strong dir="auto">{{ label }}</strong>
       </span>
-      <button type="button" class="ft-copy" title="复制分享链接" aria-label="复制分享链接" @click="copyLink">
+      <button type="button" class="ft-copy" data-cue="manual" title="复制分享链接" aria-label="复制分享链接" @click="copyLink">
         <Check v-if="copy==='已复制'"/><Copy v-else/>
       </button>
     </span>

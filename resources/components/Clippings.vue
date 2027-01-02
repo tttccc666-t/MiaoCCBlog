@@ -70,7 +70,7 @@ function open() {
     anchor.value?.focus({preventScroll:true})
   }
   modal.value?.showModal()
-  void play('tap')
+  void play('open')
 }
 function save() {
   if (!draft.value) return
@@ -157,7 +157,7 @@ onBeforeUnmount(()=>{
           <textarea v-model="draft.memo" rows="4" maxlength="1000" aria-label="添加笔记" placeholder="写下你的想法（选填）"></textarea>
           <p class="error" role="alert" v-if="error">{{ error }}</p>
           <small>仅保存在当前浏览器</small>
-          <footer><button type="button" class="clip-source" @click="poster=true"><Image/>生成摘录图片</button><button class="button">保存到书架</button></footer>
+          <footer><button type="button" aria-haspopup="dialog" class="clip-source" @click="poster=true"><Image/>生成摘录图片</button><button class="button" data-cue="manual">保存到书架</button></footer>
         </form>
         <template v-else>
           <ClipList ref="list" :rows="active" local @updated="refresh" @jump="jump"/>

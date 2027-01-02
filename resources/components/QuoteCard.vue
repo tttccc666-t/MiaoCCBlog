@@ -65,7 +65,7 @@ async function copy() {
   try {
     const bytes=Uint8Array.from(atob(item.image.split(',')[1]),c=>c.charCodeAt(0))
     await navigator.clipboard.write([new ClipboardItem({'image/png':new Blob([bytes],{type:'image/png'})})])
-    if (item===source.value) copyStatus.value='已复制图片'
+    if (item===source.value) {copyStatus.value='已复制图片';void play('drop')}
   } catch {if (item===source.value) copyStatus.value='无法复制，请保存 PNG'}
 }
 watch([palette,qr,face,format],paint)
@@ -79,7 +79,7 @@ onMounted(()=>{
 </script>
 <template>
   <Teleport to="body">
-    <dialog ref="dialog" class="site-dialog quote-card" aria-labelledby="poster-heading" @click.self="dialog?.close()" @close="emit('close')">
+    <dialog ref="dialog" class="site-dialog quote-card" aria-labelledby="poster-heading" @click.self="dialog?.close()" @close="play('snap');emit('close')">
       <div class="poster-layout">
         <header>
           <h2 id="poster-heading"><Quote :size="20"/>摘录图片</h2>
@@ -126,7 +126,7 @@ onMounted(()=>{
               <a v-if="source" class="button" :download="filename" :href="source.image" @click="play('drop')">
                 <Download :size="18"/>保存 PNG
               </a>
-              <button v-if="source && canCopy" class="button ghost" aria-label="复制图片" title="复制图片" @click="copy">
+              <button v-if="source && canCopy" class="button ghost" aria-label="复制图片" title="复制图片" data-cue="manual" @click="copy">
                 <Check v-if="copyStatus==='已复制图片'" :size="18"/><Copy v-else :size="18"/>
               </button>
             </div>
